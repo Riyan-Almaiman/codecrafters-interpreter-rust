@@ -212,7 +212,10 @@ impl<'a> Scanner<'a> {
                     }
                 } 
                 else if Self::isAlpha(c) {
-                        self.parse_identifier(c);
+                       let next = self.parse_identifier(c);
+                          if let Some(c) = next {
+                        self.parse_char(c);
+                    }
                 }
                 else {
                     self.errors.push(self.format_char_error(c));
@@ -296,21 +299,23 @@ impl<'a> Scanner<'a> {
         next
     }
 
-    pub fn parse_identifier(&mut self, c: char) {
+    pub fn parse_identifier(&mut self, c: char) -> Option<char> {
             let mut identifier = String::new();
             identifier.push(c);
+            let mut next = None;
             while let Some((i, c)) = self.chars.next() {
                         if c.is_whitespace() {
                             break
                         }
                         if !Self::isAlpha(c) && !Self::isDigit(c) {
+                            next = Some(c);
                                break;
                         }
                     
                     identifier.push(c);
             }
            self.tokens.push(Token { token_type: TokenType::IDENTIFIER, lexeme: identifier, literal: "null".to_string(), line: self.line });
-
+                next
     }
     pub fn find_string_literal(&mut self) {
         let mut literal = String::new();
