@@ -45,6 +45,7 @@ impl<'a> Scanner<'a> {
                 self.line += 1;
             }
             '\r' => {}
+            ' ' => self.traverse_blanks(),
             '(' => {
                 self.tokens.push(Token {
                     token_type: TokenType::LEFT_PAREN,
@@ -213,6 +214,7 @@ impl<'a> Scanner<'a> {
                     });
                 }
             }
+
             _ => {
                 self.errors.push(ErrorChar {
                     line: self.line,
@@ -234,6 +236,14 @@ impl<'a> Scanner<'a> {
             });
             false
         }
+    }
+    pub fn traverse_blanks(&mut self) {
+         loop {
+                if (!self.peek(' ') && !self.peek('\n')) || self.chars.peek().is_none() {
+                    break;
+                }
+                self.chars.next();
+            }
     }
     pub fn go_to_next_line(&mut self) {
             loop {
