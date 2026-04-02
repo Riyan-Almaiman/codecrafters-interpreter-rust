@@ -85,7 +85,17 @@ impl<'a> Scanner<'a> {
 
                         }
                     },
+                     '!' => {
+                        if self.peek('=') {
+                            self.chars.next();
+                            self.tokens.push(Token{token_type: TokenType::BANG_EQUAL, lexeme: "!=".to_string(), line: self.line, literal: "null".to_string()});
 
+                        } 
+                        else {
+                        self.tokens.push(Token{token_type: TokenType::BANG, lexeme: "!".to_string(), line: self.line, literal: "null".to_string()});
+
+                        }
+                    },
 
                     _ =>  {
                         self.errors.push(ErrorChar { line:self.line, char: c });
