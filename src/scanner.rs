@@ -44,8 +44,10 @@ impl<'a> Scanner<'a> {
             '\n' => {
                 self.line += 1;
             }
-            '\r' => {}
+            '\r' => {},
             ' ' => self.traverse_blanks(),
+                        '\t' => self.traverse_blanks(),
+
             '(' => {
                 self.tokens.push(Token {
                     token_type: TokenType::LEFT_PAREN,
@@ -239,7 +241,7 @@ impl<'a> Scanner<'a> {
     }
     pub fn traverse_blanks(&mut self) {
          loop {
-                if (!self.peek(' ') && !self.peek('\n')) || self.chars.peek().is_none() {
+                if (!self.peek(' ') && !self.peek('\n') && !self.peek('\t')) || self.chars.peek().is_none() {
                     break;
                 }
                 self.chars.next();
