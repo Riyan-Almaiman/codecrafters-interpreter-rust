@@ -1,6 +1,5 @@
 use std::{
-    iter::{Peekable, Scan},
-    str::CharIndices,
+    fmt::format, iter::{Peekable, Scan}, str::CharIndices
 };
 
 use crate::token::{Token, TokenType};
@@ -11,23 +10,9 @@ pub struct Scanner<'a> {
     pub start: usize,
     pub current: usize,
     pub line: usize,
-    pub errors: Vec<ErrorChar>,
+    pub errors: Vec<String>,
 }
-pub struct ErrorChar {
-    line: usize,
-    char: char,
-}
-impl ErrorChar {
-    pub fn print(&self) {
-        let msg = format!(
-            "[line {}] Error: Unexpected character: {}",
-            self.line.to_string(),
-            self.char
-        );
 
-        eprintln!("{msg}");
-    }
-}
 impl<'a> Scanner<'a> {
     pub fn new(source: &'a str) -> Self {
         Self {
@@ -121,7 +106,7 @@ impl<'a> Scanner<'a> {
                 });
             }
             '/' => {
-                if self.peek() == Some('/')  {
+                if self.peek() == Some('/') {
                     self.go_to_next_line();
                 } else {
                     self.tokens.push(Token {
@@ -213,12 +198,11 @@ impl<'a> Scanner<'a> {
                     });
                 }
             }
+            '"' => {
 
+            }
             _ => {
-                self.errors.push(ErrorChar {
-                    line: self.line,
-                    char: c,
-                });
+                self.errors.push(self.format_char_error(c));
             }
         };
     }
@@ -236,21 +220,41 @@ impl<'a> Scanner<'a> {
             false
         }
     }
+    pub fn find_string_literal(&mut self) {
+            let mut literal = String::new();
+            
+            while let Some((i, c)) =  self.chars.next(){
+                        if c == '"' {
+                                self.tokens.push(Token { token_type: TokenType::STRING, lexeme: format!("\"{}\"", literal), literal: literal.clone(),  line: self.line });
+                                return  
+                        }
+                        else {
+                            if c == '\n' {
+                                self.errors.push(self.format_string_literal_error());
+                                self.line+=1;
+                                return 
+                            }
+                            literal.push(c);
+                        }
+            }
+
+            self.errors.push(self.format_string_literal_error());
+
+    }
     pub fn traverse_blanks(&mut self) {
         loop {
             if let Some(c) = self.peek() {
                 if c == '\n' {
-                    self.line+=1;
-                                self.chars.next();
+                    self.line += 1;
+                    self.chars.next();
 
                     continue;
                 }
                 if c != ' ' && c != '\t' {
-                        break;
+                    break;
                 }
-            } 
-            else {
-                break
+            } else {
+                break;
             }
 
             self.chars.next();
@@ -267,9 +271,24 @@ impl<'a> Scanner<'a> {
         }
     }
     pub fn peek(&mut self) -> Option<char> {
-         match self.chars.peek() {
+        match self.chars.peek() {
             Some((_, c)) => Some(*c),
             None => None,
         }
+    }
+      pub fn format_char_error(&self, c: char) -> String {
+          format!(
+            "[line {}] Error: Unexpected character: {}",
+            self.line.to_string(),
+            c
+        )
+    }
+         pub fn format_string_literal_error(&self) -> String {
+          format!(
+            "[line {}] Error: Unterminated string.",
+            self.line.to_string(),
+            
+        )
+
     }
 }

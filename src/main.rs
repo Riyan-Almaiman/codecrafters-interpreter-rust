@@ -35,7 +35,7 @@ fn main() {
                 println!("{}", token.to_string());
             }
             for e in scanner.errors {
-                e.print();
+                eprintln!("{e}");
             }
             std::process::exit(exit_code);
           
