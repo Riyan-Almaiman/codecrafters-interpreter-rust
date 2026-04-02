@@ -44,9 +44,9 @@ impl<'a> Scanner<'a> {
             '\n' => {
                 self.line += 1;
             }
-            '\r' => {},
+            '\r' => {}
             ' ' => self.traverse_blanks(),
-                        '\t' => self.traverse_blanks(),
+            '\t' => self.traverse_blanks(),
 
             '(' => {
                 self.tokens.push(Token {
@@ -121,19 +121,16 @@ impl<'a> Scanner<'a> {
                 });
             }
             '/' => {
-                if self.peek('/') {
-                        self.go_to_next_line();
+                if self.peek() == Some('/')  {
+                    self.go_to_next_line();
+                } else {
+                    self.tokens.push(Token {
+                        token_type: TokenType::SLASH,
+                        lexeme: "/".to_string(),
+                        line: self.line,
+                        literal: "null".to_string(),
+                    });
                 }
-                else {
-
-                
-                self.tokens.push(Token {
-                    token_type: TokenType::SLASH,
-                    lexeme: "/".to_string(),
-                    line: self.line,
-                    literal: "null".to_string(),
-                });
-            }
             }
             '*' => {
                 self.tokens.push(Token {
@@ -145,7 +142,7 @@ impl<'a> Scanner<'a> {
             }
 
             '=' => {
-                if self.peek('=') {
+                if self.peek() == Some('=') {
                     self.chars.next();
                     self.tokens.push(Token {
                         token_type: TokenType::EQUAL_EQUAL,
@@ -163,7 +160,7 @@ impl<'a> Scanner<'a> {
                 }
             }
             '!' => {
-                if self.peek('=') {
+                if self.peek() == Some('=') {
                     self.chars.next();
                     self.tokens.push(Token {
                         token_type: TokenType::BANG_EQUAL,
@@ -181,7 +178,7 @@ impl<'a> Scanner<'a> {
                 }
             }
             '<' => {
-                if self.peek('=') {
+                if self.peek() == Some('=') {
                     self.chars.next();
                     self.tokens.push(Token {
                         token_type: TokenType::LESS_EQUAL,
@@ -199,7 +196,7 @@ impl<'a> Scanner<'a> {
                 }
             }
             '>' => {
-                if self.peek('=') {
+                if self.peek() == Some('=') {
                     self.chars.next();
                     self.tokens.push(Token {
                         token_type: TokenType::GREATER_EQUAL,
@@ -240,27 +237,34 @@ impl<'a> Scanner<'a> {
         }
     }
     pub fn traverse_blanks(&mut self) {
-         loop {
-                if (!self.peek(' ') && !self.peek('\n') && !self.peek('\t')) || self.chars.peek().is_none() {
-                    break;
+        loop {
+            if let Some(c) = self.peek() {
+                if c == '\n' {
+                    self.line+=1;
+                    continue;
                 }
-                self.chars.next();
-            }
+                if c != ' ' && c != '\t' {
+                        break;
+                }
+            } 
+
+            self.chars.next();
+        }
     }
     pub fn go_to_next_line(&mut self) {
-            loop {
-                if self.peek('\n') || self.chars.peek().is_none() {
-                    self.chars.next();
-                    break;
-                }
+        loop {
+            if self.peek() == Some('\n') || self.chars.peek().is_none() {
+                self.line += 1;
                 self.chars.next();
+                break;
             }
+            self.chars.next();
+        }
     }
-    pub fn peek(&mut self, comparison: char) -> bool {
-        if let Some((i, c)) = self.chars.peek() {
-            comparison == *c
-        } else {
-            false
+    pub fn peek(&mut self) -> Option<char> {
+         match self.chars.peek() {
+            Some((_, c)) => Some(*c),
+            None => None,
         }
     }
 }
