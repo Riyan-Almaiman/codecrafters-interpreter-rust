@@ -32,9 +32,9 @@ impl<'a> Scanner<'a> {
                         self.tokens.push(Token{token_type: TokenType::RIGHT_PAREN, lexeme: ")".to_string(), literal: "null".to_string()});
                     },
                      '{' => {
-                        self.tokens.push(Token{token_type: TokenType::RIGHT_BRACE, lexeme: "{".to_string(), literal: "null".to_string()});
+                        self.tokens.push(Token{token_type: TokenType::LEFT_BRACE, lexeme: "{".to_string(), literal: "null".to_string()});
                     }, '}' => {
-                        self.tokens.push(Token{token_type: TokenType::LEFT_BRACE, lexeme: "}".to_string(), literal: "null".to_string()});
+                        self.tokens.push(Token{token_type: TokenType::RIGHT_BRACE, lexeme: "}".to_string(), literal: "null".to_string()});
                     },
                     _ => panic!()
                 }
