@@ -2,6 +2,9 @@
 use std::env;
 use std::fs;
 
+use crate::scanner::Scanner;
+mod scanner;
+mod token;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
@@ -14,20 +17,20 @@ fn main() {
 
     match command.as_str() {
         "tokenize" => {
-            // You can use print statements as follows for debugging, they'll be visible when running tests.
             eprintln!("Logs from your program will appear here!");
 
             let file_contents = fs::read_to_string(filename).unwrap_or_else(|_| {
                 eprintln!("Failed to read file {}", filename);
                 String::new()
             });
-
-            // TODO: Uncomment the code below to pass the first stage
-            // if !file_contents.is_empty() {
-            //     panic!("Scanner not implemented");
-            // } else {
-            //     println!("EOF  null"); // Placeholder, replace this line when implementing the scanner
-            // }
+            let mut scanner = Scanner::new(&file_contents);
+            while scanner.done == false {
+                scanner.advance();
+            }
+            for token in &scanner.tokens {
+                println!("{}", token.to_string());
+            }
+          
         }
         _ => {
             eprintln!("Unknown command: {}", command);
