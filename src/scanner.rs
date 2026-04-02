@@ -25,7 +25,7 @@ impl ErrorChar {
                     self.char
                 );
 
-            println!("{msg}");
+            eprintln!("{msg}");
     }
 }
 impl<'a> Scanner<'a> {
