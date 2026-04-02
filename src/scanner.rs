@@ -51,7 +51,7 @@ impl<'a> Scanner<'a> {
                     },    '/' => {
                         self.tokens.push(Token{token_type: TokenType::SLASH, lexeme: "/".to_string(), literal: "null".to_string()});
                     },    '*' => {
-                        self.tokens.push(Token{token_type: TokenType::STAR, lexeme: ".".to_string(), literal: "null".to_string()});
+                        self.tokens.push(Token{token_type: TokenType::STAR, lexeme: "*".to_string(), literal: "null".to_string()});
                     },
                     _ => panic!()
                 }
