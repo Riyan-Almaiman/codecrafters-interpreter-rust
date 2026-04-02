@@ -17,15 +17,14 @@ fn main() {
 
     match command.as_str() {
         "tokenize" => {
-            eprintln!("Logs from your program will appear here!");
 
             let file_contents = fs::read_to_string(filename).unwrap_or_else(|_| {
                 eprintln!("Failed to read file {}", filename);
                 String::new()
             });
             let mut scanner = Scanner::new(&file_contents);
-            while scanner.done == false {
-                scanner.advance();
+            while scanner.advance() == true {
+                
             }
             for token in &scanner.tokens {
                 println!("{}", token.to_string());

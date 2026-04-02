@@ -11,29 +11,39 @@ pub struct Scanner<'a> {
     pub start: usize,
     pub current: usize,
     pub line: usize,
-    pub done: bool
 }
 
 impl<'a> Scanner<'a> {
     pub fn new(source: &'a str) -> Self {
         Self {
-            chars: source.char_indices().peekable(),
+            chars: source.trim_end().char_indices().peekable(),
             tokens: Vec::new(),
             start: 0,
             current: 0,
             line: 0,
-            done: false
         }
     }
+    pub fn parse_char(&mut self, c: char) {
+                match c {
+                    '(' => {
+                        self.tokens.push(Token{token_type: TokenType::LEFT_PAREN, lexeme: "(".to_string(), literal: "null".to_string()});
+                    }
+                    ')' => {
+                        self.tokens.push(Token{token_type: TokenType::RIGHT_PAREN, lexeme: ")".to_string(), literal: "null".to_string()});
+                    },
+                    _ => panic!()
+                }
 
-    pub fn advance(&mut self) -> char {
+
+    }
+    pub fn advance(&mut self) -> bool {
         if let Some((i, c)) = self.chars.next() {
-             c
+             self.parse_char(c);
+             true
             }
             else {
-                self.tokens.push(Token{token_type: TokenType::EOF,  lexeme: "".to_string(), line: 0, literal: "null".to_string()});
-                self.done = true;
-                return '\0'
+                self.tokens.push(Token{token_type: TokenType::EOF,  lexeme: "".to_string(), literal: "null".to_string()});
+                false
             }
     }
 
