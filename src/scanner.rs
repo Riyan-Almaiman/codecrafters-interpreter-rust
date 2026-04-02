@@ -304,8 +304,9 @@ impl<'a> Scanner<'a> {
                             break
                         }
                         if !Self::isAlpha(c) && !Self::isDigit(c) {
-                                self.errors.push("Invalid identifier".to_string());
+                               break;
                         }
+                    
                     identifier.push(c);
             }
            self.tokens.push(Token { token_type: TokenType::IDENTIFIER, lexeme: identifier, literal: "null".to_string(), line: self.line });
