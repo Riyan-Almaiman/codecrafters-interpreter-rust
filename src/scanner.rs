@@ -11,6 +11,7 @@ pub struct Scanner<'a> {
     pub start: usize,
     pub current: usize,
     pub line: usize,
+    pub error_count: usize
 }
 
 impl<'a> Scanner<'a> {
@@ -21,6 +22,7 @@ impl<'a> Scanner<'a> {
             start: 0,
             current: 0,
             line: 0,
+            error_count: 0
         }
     }
     pub fn parse_char(&mut self, c: char) {
@@ -58,7 +60,10 @@ impl<'a> Scanner<'a> {
                         self.tokens.push(Token{token_type: TokenType::STAR, lexeme: "*".to_string(), line: self.line, literal: "null".to_string()});
                     },
 
-                    _ =>  self.tokens.push(Token{token_type: TokenType::ERROR(c.to_string()), lexeme: "".to_string(), line: self.line, literal: "null".to_string()})
+                    _ =>  {
+                        self.tokens.push(Token{token_type: TokenType::ERROR(c.to_string()), lexeme: "".to_string(), line: self.line, literal: "null".to_string()});
+                        self.error_count +=1;
+                    }
 
                 };
 

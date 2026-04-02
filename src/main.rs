@@ -3,6 +3,7 @@ use std::env;
 use std::fs;
 
 use crate::scanner::Scanner;
+use crate::token::TokenType;
 mod scanner;
 mod token;
 fn main() {
@@ -14,7 +15,7 @@ fn main() {
 
     let command = &args[1];
     let filename = &args[2];
-
+    let mut exit_code = 0;
     match command.as_str() {
         "tokenize" => {
 
@@ -26,9 +27,14 @@ fn main() {
             while scanner.advance() == true {
                 
             }
+           if scanner.error_count > 0 {
+            exit_code = 65;
+           }
             for token in &scanner.tokens {
+                
                 println!("{}", token.to_string());
             }
+            std::process::exit(exit_code);
           
         }
         _ => {
