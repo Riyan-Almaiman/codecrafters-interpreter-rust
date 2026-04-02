@@ -35,6 +35,23 @@ impl<'a> Scanner<'a> {
                         self.tokens.push(Token{token_type: TokenType::LEFT_BRACE, lexeme: "{".to_string(), literal: "null".to_string()});
                     }, '}' => {
                         self.tokens.push(Token{token_type: TokenType::RIGHT_BRACE, lexeme: "}".to_string(), literal: "null".to_string()});
+                    }, ',' => {
+                        self.tokens.push(Token{token_type: TokenType::COMMA, lexeme: ",".to_string(), literal: "null".to_string()});
+                    },
+                     '.' => {
+                        self.tokens.push(Token{token_type: TokenType::DOT, lexeme: ".".to_string(), literal: "null".to_string()});
+                    },
+                        '-' => {
+                        self.tokens.push(Token{token_type: TokenType::MINUS, lexeme: "-".to_string(), literal: "null".to_string()});
+                    },    '+' => {
+                        self.tokens.push(Token{token_type: TokenType::PLUS, lexeme: "+".to_string(), literal: "null".to_string()});
+                    },
+                        ';' => {
+                        self.tokens.push(Token{token_type: TokenType::SEMICOLON, lexeme: ";".to_string(), literal: "null".to_string()});
+                    },    '/' => {
+                        self.tokens.push(Token{token_type: TokenType::SLASH, lexeme: "/".to_string(), literal: "null".to_string()});
+                    },    '*' => {
+                        self.tokens.push(Token{token_type: TokenType::STAR, lexeme: ".".to_string(), literal: "null".to_string()});
                     },
                     _ => panic!()
                 }
