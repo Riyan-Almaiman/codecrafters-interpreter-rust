@@ -205,13 +205,13 @@ impl<'a> Scanner<'a> {
                 self.find_string_literal();
             }
             _ => {
-                if let Some(n) = c.to_digit(10) {
+                if Self::isDigit(c) {
                     let next = self.find_number(c);
                     if let Some(c) = next {
                         self.parse_char(c);
                     }
                 } 
-                else if c.is_ascii_alphabetic() {
+                else if Self::isAlpha(c) {
                         self.parse_identifier(c);
                 }
                 else {
@@ -247,7 +247,7 @@ impl<'a> Scanner<'a> {
                 }
                 found_dot = true;
             } else {
-                if c.is_digit(10) {
+                if Self::isDigit(c) {
                     if !found_dot {
                         number.push(c);
                     } else {
@@ -298,10 +298,13 @@ impl<'a> Scanner<'a> {
 
     pub fn parse_identifier(&mut self, c: char) {
             let mut identifier = String::new();
-
+            identifier.push(c);
             while let Some((i, c)) = self.chars.next() {
                         if c.is_whitespace() {
                             break
+                        }
+                        if !Self::isAlpha(c) && !Self::isDigit(c) {
+                                self.errors.push("Invalid identifier".to_string());
                         }
                     identifier.push(c);
             }
@@ -352,6 +355,14 @@ impl<'a> Scanner<'a> {
             self.chars.next();
         }
     }
+     pub fn isAlpha(c: char) -> bool {
+    return (c >= 'a' && c <= 'z') ||
+           (c >= 'A' && c <= 'Z') ||
+            c == '_';
+  }
+  pub fn isDigit(c: char) -> bool {
+    return c >= '0' && c <= '9';
+  } 
     pub fn go_to_next_line(&mut self) {
         loop {
             if self.peek() == Some('\n') || self.chars.peek().is_none() {
