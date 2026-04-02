@@ -247,6 +247,9 @@ impl<'a> Scanner<'a> {
                         break;
                 }
             } 
+            else {
+                break
+            }
 
             self.chars.next();
         }
