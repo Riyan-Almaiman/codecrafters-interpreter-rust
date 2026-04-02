@@ -58,8 +58,28 @@ pub struct Token {
 impl Token {
     pub fn to_string(&self) -> String {
         match &self.token_type {
-        
             _ => format!("{:?} {} {}", self.token_type, self.lexeme, self.literal),
+        }
+    }
+    pub fn match_identifier(s: &str) -> TokenType {
+        match s {
+            "and" => TokenType::AND,
+            "class" => TokenType::CLASS,
+            "else" => TokenType::ELSE,
+            "false" => TokenType::FALSE,
+            "for" => TokenType::FOR,
+            "fun" => TokenType::FUN,
+            "if" => TokenType::IF,
+            "nil" => TokenType::NIL,
+            "or" => TokenType::OR,
+            "print" => TokenType::PRINT,
+            "return" => TokenType::RETURN,
+            "super" => TokenType::SUPER,
+            "this" => TokenType::THIS,
+            "true" => TokenType::TRUE,
+            "var" => TokenType::VAR,
+            "while" => TokenType::WHILE,
+            _ => TokenType::IDENTIFIER,
         }
     }
 }

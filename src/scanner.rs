@@ -314,7 +314,8 @@ impl<'a> Scanner<'a> {
                     
                     identifier.push(c);
             }
-           self.tokens.push(Token { token_type: TokenType::IDENTIFIER, lexeme: identifier, literal: "null".to_string(), line: self.line });
+            let token_type = Token::match_identifier(&identifier);
+           self.tokens.push(Token { token_type, lexeme: identifier, literal: "null".to_string(), line: self.line });
                 next
     }
     pub fn find_string_literal(&mut self) {
