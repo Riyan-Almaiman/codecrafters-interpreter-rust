@@ -28,6 +28,7 @@ impl<'a> Scanner<'a> {
     }
     pub fn parse_char(&mut self, c: char) {
         match c {
+            
             '\n' => {
                 self.line += 1;
             }
@@ -209,7 +210,11 @@ impl<'a> Scanner<'a> {
                     if let Some(c) = next {
                         self.parse_char(c);
                     }
-                } else {
+                } 
+                else if c.is_ascii_alphabetic() {
+                        self.parse_identifier(c);
+                }
+                else {
                     self.errors.push(self.format_char_error(c));
                 }
             }
@@ -289,6 +294,19 @@ impl<'a> Scanner<'a> {
             line: self.line,
         });
         next
+    }
+
+    pub fn parse_identifier(&mut self, c: char) {
+            let mut identifier = String::new();
+
+            while let Some((i, c)) = self.chars.next() {
+                        if c.is_whitespace() {
+                            break
+                        }
+                    identifier.push(c);
+            }
+           self.tokens.push(Token { token_type: TokenType::IDENTIFIER, lexeme: identifier, literal: "null".to_string(), line: self.line });
+
     }
     pub fn find_string_literal(&mut self) {
         let mut literal = String::new();
