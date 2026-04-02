@@ -118,12 +118,19 @@ impl<'a> Scanner<'a> {
                 });
             }
             '/' => {
+                if self.peek('/') {
+                        self.go_to_next_line();
+                }
+                else {
+
+                
                 self.tokens.push(Token {
                     token_type: TokenType::SLASH,
                     lexeme: "/".to_string(),
                     line: self.line,
                     literal: "null".to_string(),
                 });
+            }
             }
             '*' => {
                 self.tokens.push(Token {
@@ -228,7 +235,15 @@ impl<'a> Scanner<'a> {
             false
         }
     }
-
+    pub fn go_to_next_line(&mut self) {
+            loop {
+                if self.peek('\n') {
+                    self.chars.next();
+                    break;
+                }
+                self.chars.next();
+            }
+    }
     pub fn peek(&mut self, comparison: char) -> bool {
         if let Some((i, c)) = self.chars.peek() {
             comparison == *c
