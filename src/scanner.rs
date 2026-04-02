@@ -199,7 +199,7 @@ impl<'a> Scanner<'a> {
                 }
             }
             '"' => {
-
+                    self.find_string_literal();
             }
             _ => {
                 self.errors.push(self.format_char_error(c));
@@ -234,6 +234,7 @@ impl<'a> Scanner<'a> {
                                 self.line+=1;
                                 return 
                             }
+
                             literal.push(c);
                         }
             }
