@@ -237,7 +237,7 @@ impl<'a> Scanner<'a> {
     }
     pub fn go_to_next_line(&mut self) {
             loop {
-                if self.peek('\n') {
+                if self.peek('\n') || self.chars.peek().is_none() {
                     self.chars.next();
                     break;
                 }
