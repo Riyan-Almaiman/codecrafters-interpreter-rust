@@ -27,12 +27,15 @@ fn main() {
             while scanner.advance() == true {
                 
             }
-           if scanner.error_count > 0 {
+           if scanner.errors.len() > 0 {
             exit_code = 65;
            }
             for token in &scanner.tokens {
                 
                 println!("{}", token.to_string());
+            }
+            for e in scanner.errors {
+                e.print();
             }
             std::process::exit(exit_code);
           
