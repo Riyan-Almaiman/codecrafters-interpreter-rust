@@ -74,6 +74,19 @@ impl<'a> Scanner<'a> {
                         self.tokens.push(Token{token_type: TokenType::STAR, lexeme: "*".to_string(), line: self.line, literal: "null".to_string()});
                     },
 
+                     '=' => {
+                        if self.peek('=') {
+                            self.chars.next();
+                            self.tokens.push(Token{token_type: TokenType::EQUAL_EQUAL, lexeme: "==".to_string(), line: self.line, literal: "null".to_string()});
+
+                        } 
+                        else {
+                        self.tokens.push(Token{token_type: TokenType::EQUAL, lexeme: "=".to_string(), line: self.line, literal: "null".to_string()});
+
+                        }
+                    },
+
+
                     _ =>  {
                         self.errors.push(ErrorChar { line:self.line, char: c });
                     }
@@ -93,9 +106,9 @@ impl<'a> Scanner<'a> {
             }
     }
 
-    pub fn at_end(&mut self) -> bool {
-        if let Some(c) = self.chars.peek() {
-            true
+    pub fn peek(&mut self, comparison: char) -> bool {
+        if let Some((i,c)) = self.chars.peek() {
+             comparison == *c 
         } else {
             false
         }
