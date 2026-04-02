@@ -241,6 +241,8 @@ impl<'a> Scanner<'a> {
             if let Some(c) = self.peek() {
                 if c == '\n' {
                     self.line+=1;
+                                self.chars.next();
+
                     continue;
                 }
                 if c != ' ' && c != '\t' {
