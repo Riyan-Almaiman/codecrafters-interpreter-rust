@@ -1,5 +1,7 @@
 use std::{
-    fmt::format, iter::{Peekable, Scan}, str::CharIndices
+    fmt::format,
+    iter::{Peekable, Scan},
+    str::CharIndices,
 };
 
 use crate::token::{Token, TokenType};
@@ -199,10 +201,17 @@ impl<'a> Scanner<'a> {
                 }
             }
             '"' => {
-                    self.find_string_literal();
+                self.find_string_literal();
             }
             _ => {
-                self.errors.push(self.format_char_error(c));
+                if let Some(n) = c.to_digit(10) {
+                    let next = self.find_number(c);
+                    if let Some(c) = next {
+                        self.parse_char(c);
+                    }
+                } else {
+                    self.errors.push(self.format_char_error(c));
+                }
             }
         };
     }
@@ -220,27 +229,91 @@ impl<'a> Scanner<'a> {
             false
         }
     }
-    pub fn find_string_literal(&mut self) {
-            let mut literal = String::new();
-            
-            while let Some((i, c)) =  self.chars.next(){
-                        if c == '"' {
-                                self.tokens.push(Token { token_type: TokenType::STRING, lexeme: format!("\"{}\"", literal), literal: literal.clone(),  line: self.line });
-                                return  
-                        }
-                        else {
-                            if c == '\n' {
-                                self.errors.push(self.format_string_literal_error());
-                                self.line+=1;
-                                return 
-                            }
-
-                            literal.push(c);
-                        }
+    pub fn find_number(&mut self, n: char) -> Option<char> {
+        let mut number = String::new();
+        let mut decimals = String::new();
+        let mut found_dot = false;
+        let mut next = None;
+        number.push(n);
+        while let Some((i, c)) = self.chars.next() {
+            if c == '.' {
+                if found_dot {
+                    break;
+                }
+                found_dot = true;
+            } else {
+                if c.is_digit(10) {
+                    if !found_dot {
+                        number.push(c);
+                    } else {
+                        decimals.push(c);
+                    }
+                } else {
+                    next = Some(c);
+                    break;
+                }
             }
+        }
 
-            self.errors.push(self.format_string_literal_error());
+       let literal = if decimals.is_empty() {
+           "0".to_string()
+        } else {
+            let mut dec = String::new();
+            let mut found_non_zero = false;
+            for (i, d) in decimals.char_indices().rev() {
+                if !found_non_zero  {
+                    if d != '0' {
+                        found_non_zero = true;
+                        dec.push(d);
+                    }
+                } else {
+                    dec.push(d);
+                }
+            }
+            if dec.is_empty() {
+                "0".to_string()
+            }else {
+            dec.chars().rev().collect()
 
+            }
+        };
+        let lexeme = if decimals.is_empty() {
+            number.clone()
+        }else {
+            format!("{}.{}", number, decimals)
+        };
+        self.tokens.push(Token {
+            token_type: TokenType::NUMBER,
+            lexeme: lexeme,
+            literal: format!("{}.{}", number, literal),
+            line: self.line,
+        });
+        next
+    }
+    pub fn find_string_literal(&mut self) {
+        let mut literal = String::new();
+
+        while let Some((i, c)) = self.chars.next() {
+            if c == '"' {
+                self.tokens.push(Token {
+                    token_type: TokenType::STRING,
+                    lexeme: format!("\"{}\"", literal),
+                    literal: literal.clone(),
+                    line: self.line,
+                });
+                return;
+            } else {
+                if c == '\n' {
+                    self.errors.push(self.format_string_literal_error());
+                    self.line += 1;
+                    return;
+                }
+
+                literal.push(c);
+            }
+        }
+
+        self.errors.push(self.format_string_literal_error());
     }
     pub fn traverse_blanks(&mut self) {
         loop {
@@ -277,19 +350,17 @@ impl<'a> Scanner<'a> {
             None => None,
         }
     }
-      pub fn format_char_error(&self, c: char) -> String {
-          format!(
+    pub fn format_char_error(&self, c: char) -> String {
+        format!(
             "[line {}] Error: Unexpected character: {}",
             self.line.to_string(),
             c
         )
     }
-         pub fn format_string_literal_error(&self) -> String {
-          format!(
+    pub fn format_string_literal_error(&self) -> String {
+        format!(
             "[line {}] Error: Unterminated string.",
             self.line.to_string(),
-            
         )
-
     }
 }
