@@ -6,26 +6,26 @@ use std::{
 use crate::token::{Token, TokenType};
 
 pub struct Scanner<'a> {
-   pub chars: Peekable<CharIndices<'a>>,
+    pub chars: Peekable<CharIndices<'a>>,
     pub tokens: Vec<Token>,
     pub start: usize,
     pub current: usize,
     pub line: usize,
-    pub errors: Vec<ErrorChar>
+    pub errors: Vec<ErrorChar>,
 }
 pub struct ErrorChar {
     line: usize,
-    char: char
+    char: char,
 }
 impl ErrorChar {
-    pub fn print(&self)  {
+    pub fn print(&self) {
         let msg = format!(
-                    "[line {}] Error: Unexpected character: {}",
-                    self.line.to_string(),
-                    self.char
-                );
+            "[line {}] Error: Unexpected character: {}",
+            self.line.to_string(),
+            self.char
+        );
 
-            eprintln!("{msg}");
+        eprintln!("{msg}");
     }
 }
 impl<'a> Scanner<'a> {
@@ -36,89 +36,202 @@ impl<'a> Scanner<'a> {
             start: 0,
             current: 0,
             line: 1,
-            errors: Vec::new()
+            errors: Vec::new(),
         }
     }
     pub fn parse_char(&mut self, c: char) {
-                match c {
-                    '\n'=> {
-                        self.line+=1;
-                    }
-                    '\r' => {}
-                    '(' => {
-                        self.tokens.push(Token{token_type: TokenType::LEFT_PAREN, lexeme: "(".to_string(), line: self.line, literal: "null".to_string()});
-                    }
-                    ')' => {
-                        self.tokens.push(Token{token_type: TokenType::RIGHT_PAREN, lexeme: ")".to_string(),line: self.line, literal: "null".to_string()});
-                    },
-                     '{' => {
-                        self.tokens.push(Token{token_type: TokenType::LEFT_BRACE, lexeme: "{".to_string(),line: self.line, literal: "null".to_string()});
-                    }, '}' => {
-                        self.tokens.push(Token{token_type: TokenType::RIGHT_BRACE, lexeme: "}".to_string(),line: self.line, literal: "null".to_string()});
-                    }, ',' => {
-                        self.tokens.push(Token{token_type: TokenType::COMMA, lexeme: ",".to_string(),line: self.line, literal: "null".to_string()});
-                    },
-                     '.' => {
-                        self.tokens.push(Token{token_type: TokenType::DOT, lexeme: ".".to_string(), line: self.line,literal: "null".to_string()});
-                    },
-                        '-' => {
-                        self.tokens.push(Token{token_type: TokenType::MINUS, lexeme: "-".to_string(),line: self.line, literal: "null".to_string()});
-                    },    '+' => {
-                        self.tokens.push(Token{token_type: TokenType::PLUS, lexeme: "+".to_string(), line: self.line,literal: "null".to_string()});
-                    },
-                        ';' => {
-                        self.tokens.push(Token{token_type: TokenType::SEMICOLON, lexeme: ";".to_string(), line: self.line,literal: "null".to_string()});
-                    },    '/' => {
-                        self.tokens.push(Token{token_type: TokenType::SLASH, lexeme: "/".to_string(),line: self.line, literal: "null".to_string()});
-                    },    '*' => {
-                        self.tokens.push(Token{token_type: TokenType::STAR, lexeme: "*".to_string(), line: self.line, literal: "null".to_string()});
-                    },
+        match c {
+            '\n' => {
+                self.line += 1;
+            }
+            '\r' => {}
+            '(' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::LEFT_PAREN,
+                    lexeme: "(".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            ')' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::RIGHT_PAREN,
+                    lexeme: ")".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            '{' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::LEFT_BRACE,
+                    lexeme: "{".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            '}' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::RIGHT_BRACE,
+                    lexeme: "}".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            ',' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::COMMA,
+                    lexeme: ",".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            '.' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::DOT,
+                    lexeme: ".".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            '-' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::MINUS,
+                    lexeme: "-".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            '+' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::PLUS,
+                    lexeme: "+".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            ';' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::SEMICOLON,
+                    lexeme: ";".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            '/' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::SLASH,
+                    lexeme: "/".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
+            '*' => {
+                self.tokens.push(Token {
+                    token_type: TokenType::STAR,
+                    lexeme: "*".to_string(),
+                    line: self.line,
+                    literal: "null".to_string(),
+                });
+            }
 
-                     '=' => {
-                        if self.peek('=') {
-                            self.chars.next();
-                            self.tokens.push(Token{token_type: TokenType::EQUAL_EQUAL, lexeme: "==".to_string(), line: self.line, literal: "null".to_string()});
-
-                        } 
-                        else {
-                        self.tokens.push(Token{token_type: TokenType::EQUAL, lexeme: "=".to_string(), line: self.line, literal: "null".to_string()});
-
-                        }
-                    },
-                     '!' => {
-                        if self.peek('=') {
-                            self.chars.next();
-                            self.tokens.push(Token{token_type: TokenType::BANG_EQUAL, lexeme: "!=".to_string(), line: self.line, literal: "null".to_string()});
-
-                        } 
-                        else {
-                        self.tokens.push(Token{token_type: TokenType::BANG, lexeme: "!".to_string(), line: self.line, literal: "null".to_string()});
-
-                        }
-                    },
-
-                    _ =>  {
-                        self.errors.push(ErrorChar { line:self.line, char: c });
-                    }
-
-                };
-
-
+            '=' => {
+                if self.peek('=') {
+                    self.chars.next();
+                    self.tokens.push(Token {
+                        token_type: TokenType::EQUAL_EQUAL,
+                        lexeme: "==".to_string(),
+                        line: self.line,
+                        literal: "null".to_string(),
+                    });
+                } else {
+                    self.tokens.push(Token {
+                        token_type: TokenType::EQUAL,
+                        lexeme: "=".to_string(),
+                        line: self.line,
+                        literal: "null".to_string(),
+                    });
+                }
+            }
+            '!' => {
+                if self.peek('=') {
+                    self.chars.next();
+                    self.tokens.push(Token {
+                        token_type: TokenType::BANG_EQUAL,
+                        lexeme: "!=".to_string(),
+                        line: self.line,
+                        literal: "null".to_string(),
+                    });
+                } else {
+                    self.tokens.push(Token {
+                        token_type: TokenType::BANG,
+                        lexeme: "!".to_string(),
+                        line: self.line,
+                        literal: "null".to_string(),
+                    });
+                }
+            }
+            '<' => {
+                if self.peek('=') {
+                    self.chars.next();
+                    self.tokens.push(Token {
+                        token_type: TokenType::LESS_EQUAL,
+                        lexeme: "<=".to_string(),
+                        line: self.line,
+                        literal: "null".to_string(),
+                    });
+                } else {
+                    self.tokens.push(Token {
+                        token_type: TokenType::LESS,
+                        lexeme: "<".to_string(),
+                        line: self.line,
+                        literal: "null".to_string(),
+                    });
+                }
+            }
+            '>' => {
+                if self.peek('=') {
+                    self.chars.next();
+                    self.tokens.push(Token {
+                        token_type: TokenType::GREATER_EQUAL,
+                        lexeme: ">=".to_string(),
+                        line: self.line,
+                        literal: "null".to_string(),
+                    });
+                } else {
+                    self.tokens.push(Token {
+                        token_type: TokenType::GREATER,
+                        lexeme: ">".to_string(),
+                        line: self.line,
+                        literal: "null".to_string(),
+                    });
+                }
+            }
+            _ => {
+                self.errors.push(ErrorChar {
+                    line: self.line,
+                    char: c,
+                });
+            }
+        };
     }
     pub fn advance(&mut self) -> bool {
         if let Some((i, c)) = self.chars.next() {
-             self.parse_char(c);
-             true
-            }
-            else {
-                self.tokens.push(Token{token_type: TokenType::EOF,   lexeme: "".to_string(), line: self.line,  literal: "null".to_string()});
-                false
-            }
+            self.parse_char(c);
+            true
+        } else {
+            self.tokens.push(Token {
+                token_type: TokenType::EOF,
+                lexeme: "".to_string(),
+                line: self.line,
+                literal: "null".to_string(),
+            });
+            false
+        }
     }
 
     pub fn peek(&mut self, comparison: char) -> bool {
-        if let Some((i,c)) = self.chars.peek() {
-             comparison == *c 
+        if let Some((i, c)) = self.chars.peek() {
+            comparison == *c
         } else {
             false
         }
