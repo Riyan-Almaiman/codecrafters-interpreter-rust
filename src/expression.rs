@@ -48,7 +48,7 @@ impl Expression {
                 let left = left_comparison.format_expression();
                 let right = right_comparison.format_expression();
                 let root = operator.lexeme.clone();
-                format!("{root} {left} {right}")
+                format!("({root} {left} {right})")
             }
             Expression::Comparison {
                 left_term,
@@ -58,7 +58,7 @@ impl Expression {
                 let left = left_term.format_expression();
                 let right = right_term.format_expression();
                 let root = operator.lexeme.clone();
-                format!("{root} {left} {right}")
+                format!("({root} {left} {right})")
             }
             Expression::Term {
                 left_factor,
@@ -68,7 +68,7 @@ impl Expression {
                 let left = left_factor.format_expression();
                 let right = right_factor.format_expression();
                 let root = operator.lexeme.clone();
-                format!("{root} {left} {right}")
+                format!("({root} {left} {right})")
             }
             Expression::Factor {
                 left_unary,
@@ -78,7 +78,7 @@ impl Expression {
                 let left = left_unary.format_expression();
                 let right = right_unary.format_expression();
                 let root = operator.lexeme.clone();
-                format!("{root} {left} {right}")
+                format!("({root} {left} {right})")
             }
             Expression::Unary {
                 unary_type,
@@ -187,7 +187,6 @@ impl<'a> ExpressionTree<'a> {
         let mut new_tree = ExpressionTree::new(&tokens);
 
         new_tree.parse();
-        eprintln!("{:?}", new_tree);
         if found_right == found_left {
             return new_tree.expression;
         } else {
