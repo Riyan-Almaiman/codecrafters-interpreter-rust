@@ -49,7 +49,7 @@ fn main() {
             expression_tree.parse();
             let exp = expression_tree.expression.unwrap();
 
-            println!("({})",exp.format_expression())
+            println!("{}",exp.format_expression())
         }
         _ => {
             eprintln!("Unknown command: {}", command);
