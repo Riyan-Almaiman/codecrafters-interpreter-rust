@@ -1,7 +1,10 @@
 use core::panic;
 use std::{iter::Peekable, slice::Iter};
 
-use crate::{expression, token::{self, Token, TokenType}};
+use crate::{
+    expression,
+    token::{self, Token, TokenType},
+};
 
 #[derive(Clone, Debug)]
 pub enum Expression {
@@ -35,70 +38,91 @@ pub enum Expression {
     },
 }
 impl Expression {
+    pub fn format_expression(&self) -> String {
+        let text = match self {
+            Expression::Equality {
+                left_comparison,
+                operator,
+                right_comparison,
+            } => {
+                let left = left_comparison.format_expression();
+                let right = right_comparison.format_expression();
+                let root = operator.lexeme.clone();
+                format!("{root} {left} {right}")
+            }
+            Expression::Comparison {
+                left_term,
+                operator,
+                right_term,
+            } => {
+                let left = left_term.format_expression();
+                let right = right_term.format_expression();
+                let root = operator.lexeme.clone();
+                format!("{root} {left} {right}")
+            }
+            Expression::Term {
+                left_factor,
+                operator,
+                right_factor,
+            } => {
+                let left = left_factor.format_expression();
+                let right = right_factor.format_expression();
+                let root = operator.lexeme.clone();
+                format!("{root} {left} {right}")
+            }
+            Expression::Factor {
+                left_unary,
+                operator,
+                right_unary,
+            } => {
+                let left = left_unary.format_expression();
+                let right = right_unary.format_expression();
+                let root = operator.lexeme.clone();
+                format!("{root} {left} {right}")
+            }
+            Expression::Unary {
+                unary_type,
+                expression,
+            } => {
+                if let Some(unary) = unary_type {
+                    let unary = unary.lexeme.clone();
+                    let exp = expression.format_expression();
+                    format!("{unary}{exp}")
+                } else {
+                    let exp = expression.format_expression();
+                    format!("{exp}")
+                }
+            }
+            Expression::Primary {
+                literal,
+                expression,
+            } => {
+                if literal.is_some() {
+                    let literal = literal.clone().unwrap();
+                    let text = if literal.literal == "null".to_string() {
+                             literal.lexeme
 
-        pub fn format_expression(&self) -> String {
-             let text =   match self {
-                    Expression::Equality { left_comparison, operator, right_comparison } => {
-                            let left = left_comparison.format_expression();
-                            let right = right_comparison.format_expression();
-                            let root = operator.lexeme.clone();
-                            format!("{root} {left} {right}")
-                    },
-                    Expression::Comparison { left_term, operator, right_term } => {
-                         let left = left_term.format_expression();
-                            let right = right_term.format_expression();
-                            let root = operator.lexeme.clone();
-                            format!("{root} {left} {right}")
-                    },
-                    Expression::Term { left_factor, operator, right_factor } => {
-                            let left = left_factor.format_expression();
-                            let right = right_factor.format_expression();
-                            let root = operator.lexeme.clone();
-                            format!("{root} {left} {right}")
-                    }
-                    Expression::Factor { left_unary, operator, right_unary } => {
-                            let left = left_unary.format_expression();
-                            let right = right_unary.format_expression();
-                            let root = operator.lexeme.clone();
-                            format!("{root} {left} {right}")
-                    },
-                    Expression::Unary { unary_type, expression } => {
-                         
-                            if let Some(unary) = unary_type {
-                                let  unary = unary.lexeme.clone();
-                                let exp = expression.format_expression();
-                                    format!("{unary}{exp}")
+                    }else {
+                        literal.literal
+                    };
 
-                            }
-                            else {
-                                    let exp = expression.format_expression();
-                                    format!("{exp}")
-
-                            }
-                    },
-                    Expression::Primary { literal, expression } => {
-                                if literal.is_some() {
-                                    let literal = literal.clone().unwrap().literal.clone();
-                                             return format!("{literal}");
-
-                                }
-                                if expression.is_some() {
-                                        let exp = expression.clone().unwrap().format_expression();
-                                        format!("({exp})")
-                                }
-                                else {
-                                panic!("primary has both none");
-
-                                }
-                    }
-                };
-                text
-        }
+                    return format!("{text}");
+                }
+                if expression.is_some() {
+                    let exp = expression.clone().unwrap().format_expression();
+                    format!("({exp})")
+                } else {
+                    panic!("primary has both none");
+                }
+            }
+        };
+        text
+    }
 }
 #[derive(Clone, Debug)]
 
 pub struct ExpressionTree<'a> {
-   pub tokens: Peekable<std::iter::Enumerate<Iter<'a, Token>>>,
+    pub tokens: Peekable<std::iter::Enumerate<Iter<'a, Token>>>,
     pub expression: Option<Expression>,
     pub pos: usize,
 }
@@ -113,37 +137,32 @@ impl<'a> ExpressionTree<'a> {
             pos: 0,
         }
     }
-    pub fn parse(&mut self) -> Option<Expression>  {
-
+    pub fn parse(&mut self) -> Option<Expression> {
         while let Some((i, token)) = self.tokens.next() {
-
             if matches!(token.token_type, TokenType::EOF) {
                 break;
             }
-           self.expression(token.clone());
+            self.expression(token.clone());
         }
 
         self.expression.clone()
-
     }
-    pub fn expression(&mut self, token: Token)  {
-
+    pub fn expression(&mut self, token: Token) {
         let mut exp: Option<Expression> = None;
 
-            if token.is_equality().is_some() && self.expression.is_some() {
-                exp = self.equality(token.clone());
-            } else if token.is_comparison().is_some() && self.expression.is_some() {
-                exp = self.comparison(token.clone())
-            } else if token.is_term().is_some() && self.expression.is_some() {
-                exp = self.term(token.clone())
-            } else if token.is_factor().is_some() && self.expression.is_some() {
-                exp = self.factor(token.clone())
-            } else if token.is_unary().is_some() && exp.is_none() {
-                exp = self.unary(token.clone())
-            } else {
-                exp = self.primary(token.clone())
-            }
-        
+        if token.is_equality().is_some() && self.expression.is_some() {
+            exp = self.equality(token.clone());
+        } else if token.is_comparison().is_some() && self.expression.is_some() {
+            exp = self.comparison(token.clone())
+        } else if token.is_term().is_some() && self.expression.is_some() {
+            exp = self.term(token.clone())
+        } else if token.is_factor().is_some() && self.expression.is_some() {
+            exp = self.factor(token.clone())
+        } else if token.is_unary().is_some() && exp.is_none() {
+            exp = self.unary(token.clone())
+        } else {
+            exp = self.primary(token.clone())
+        }
 
         self.expression = exp
     }
@@ -174,37 +193,38 @@ impl<'a> ExpressionTree<'a> {
                 new_tree.parse();
 
                 if new_tree.expression.is_none() {
-                    return None
+                    return None;
                 }
-               return Some(Expression::Primary { literal: None, expression: Some(Box::new(new_tree.expression.unwrap().clone()))  }) ;
+                return Some(Expression::Primary {
+                    literal: None,
+                    expression: Some(Box::new(new_tree.expression.unwrap().clone())),
+                });
             } else {
                 return None;
             }
         } else {
-           return Some(Expression::Primary {literal: Some(token), expression: None });
+            return Some(Expression::Primary {
+                literal: Some(token),
+                expression: None,
+            });
         }
-
     }
     pub fn get_next(&mut self) -> Option<Expression> {
-           if let Some((i, token)) = self.tokens.next() {
-                self.expression(token.clone());
-             
-        }else {
-            return None 
+        if let Some((i, token)) = self.tokens.next() {
+            self.expression(token.clone());
+        } else {
+            return None;
         }
         let right = self.expression.clone();
         self.expression = None;
         right
     }
-       pub fn get_previous(&mut self) -> Option<Expression> {
-          
+    pub fn get_previous(&mut self) -> Option<Expression> {
         let previous = self.expression.clone();
         self.expression = None;
         previous
     }
     pub fn unary(&mut self, token: Token) -> Option<Expression> {
-    
-
         let right = match self.get_next() {
             Some(Expression::Unary {
                 unary_type,
@@ -232,7 +252,6 @@ impl<'a> ExpressionTree<'a> {
             }
             _ => return None,
         };
-
     }
     pub fn factor(&mut self, token: Token) -> Option<Expression> {
         let left = self.get_previous();
@@ -246,7 +265,6 @@ impl<'a> ExpressionTree<'a> {
         let right = self.get_next();
 
         if right.is_some() {
-           
             return Some(Expression::Factor {
                 left_unary: Box::new(left),
                 operator: token,
@@ -267,7 +285,6 @@ impl<'a> ExpressionTree<'a> {
         let right = self.get_next();
 
         if right.is_some() {
-           
             return Some(Expression::Term {
                 left_factor: Box::new(left),
                 operator: token,
@@ -289,7 +306,6 @@ impl<'a> ExpressionTree<'a> {
         let right = self.get_next();
 
         if right.is_some() {
-       
             return Some(Expression::Equality {
                 left_comparison: Box::new(left),
                 operator: token,
@@ -301,7 +317,7 @@ impl<'a> ExpressionTree<'a> {
     }
 
     pub fn comparison(&mut self, token: Token) -> Option<Expression> {
-         let left = self.get_previous();
+        let left = self.get_previous();
 
         let left = if let Some(left) = left {
             left
@@ -312,7 +328,6 @@ impl<'a> ExpressionTree<'a> {
         let right = self.get_next();
 
         if right.is_some() {
-          
             return Some(Expression::Comparison {
                 left_term: Box::new(left),
                 operator: token,
