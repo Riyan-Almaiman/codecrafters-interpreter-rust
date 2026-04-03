@@ -41,9 +41,16 @@ fn main() {
         "parse" => {
             let mut expression_tree = ExpressionTree::new(&scanner.tokens);
 
-            let exp = expression_tree.parse();
-
-            println!("{}", exp.format_expression())
+            expression_tree.parse();
+            if expression_tree.expressions.len() > 0 {
+                for exp in expression_tree.expressions {
+                    println!("{}", exp.format_expression())
+                }
+            } else {
+                for err in expression_tree.parse_errors {
+                    println!("{}", err.format())
+                }
+            }
         }
         _ => {
             eprintln!("Unknown command: {}", command);

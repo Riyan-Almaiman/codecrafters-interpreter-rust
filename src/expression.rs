@@ -1,7 +1,7 @@
 use core::panic;
-use std::{ iter::Peekable, slice::Iter};
+use std::{iter::Peekable, slice::Iter};
 
-use crate::token::{ self, Token, TokenType};
+use crate::token::{self, Token, TokenType};
 
 #[derive(Clone, Debug)]
 pub enum Expression {
@@ -80,15 +80,10 @@ impl Expression {
                 let root = operator.lexeme.clone();
                 format!("({root} {left} {right})")
             }
-            Expression::Unary {
-                unary,
-                expression,
-            } => {
-             
-                    let unary = unary.lexeme.clone();
-                    let exp = expression.format_expression();
-                    format!("({unary} {exp})")
-                
+            Expression::Unary { unary, expression } => {
+                let unary = unary.lexeme.clone();
+                let exp = expression.format_expression();
+                format!("({unary} {exp})")
             }
             Expression::Primary {
                 literal,
@@ -119,25 +114,64 @@ impl Expression {
 
 pub struct ExpressionTree<'a> {
     pub tokens: Peekable<std::iter::Enumerate<Iter<'a, Token>>>,
+    pub parse_errors: Vec<ParseError>,
+    pub expressions: Vec<Expression>,
 }
+#[derive(Clone, Debug)]
 
+pub struct ParseError {
+    message: String,
+    token: Option<Token>,
+}
+impl ParseError {
+    pub fn format(&self) -> String {
+        let token = self.token.clone().unwrap();
+        let location = if token.lexeme.is_empty() {
+            "end".to_string()
+        }else {
+            token.lexeme
+        };
+        format!(
+            "[line {}] Error at {}: {}",
+            token.line, location, self.message
+        )
+    }
+}
 impl Expression {}
 
 impl<'a> ExpressionTree<'a> {
     pub fn new(tokens: &'a Vec<Token>) -> Self {
         Self {
             tokens: tokens.iter().enumerate().peekable(),
+            parse_errors: Vec::new(),
+            expressions: Vec::new(),
         }
     }
-    pub fn parse(&mut self) -> Expression {
-        self.expression()
+    pub fn parse(&mut self) {
+        let (exp, err) = self.expression();
+        if let Some(exp) = exp {
+            if let Some(token) = self.tokens.next() {
+                if matches!(token.1.token_type, TokenType::EOF) {
+                    self.expressions.push(exp);
+                }
+                else {
+                    self.parse_errors.push(ParseError { message: "Expect expression".to_string(), token: Some(token.1.clone()) });
+                }
+            }
+            else {
+                 self.expressions.push(exp);
+
+            }
+        }
+        if let Some(err) = err {
+            self.parse_errors.push(err);
+        }
     }
-    pub fn expression(&mut self) -> Expression {
+    pub fn expression(&mut self) -> (Option<Expression>, Option<ParseError>) {
         self.equality()
     }
-    pub fn collect_group(&mut self) -> Expression {
+    pub fn collect_group(&mut self) -> (Option<Expression>, Option<ParseError>) {
         let mut tokens: Vec<Token> = Vec::new();
-
         let mut found_right = 0;
         let mut found_left = 1;
 
@@ -156,34 +190,52 @@ impl<'a> ExpressionTree<'a> {
         }
         let mut new_tree: ExpressionTree<'_> = ExpressionTree::new(&tokens);
 
-
         if found_right == found_left {
-            return new_tree.parse();
+            new_tree.parse();
+            if !new_tree.parse_errors.is_empty() {
+                self.parse_errors.append(&mut new_tree.parse_errors);
+            }
+            if new_tree.expressions.len() == 1 {
+                    (Some(new_tree.expressions[0].clone()), None)
+
+            }else {
+                (None, None)
+            }
         } else {
-            panic!("incomplete parenthesis")
+            return (
+                None,
+                Some(ParseError {
+                    message: "Expect ')' after expression.".to_string(),
+                    token: tokens.get(tokens.len() - 1).cloned(),
+                }),
+            );
         }
     }
-    pub fn primary(&mut self) ->Expression {
-        
-        if !self.is_empty()  {
+    pub fn primary(&mut self) -> (Option<Expression>, Option<ParseError>) {
+        if !self.is_empty() {
             let next = self.get_next();
             if matches!(next.token_type, TokenType::LEFT_PAREN) {
-                let exp = self.collect_group();
-                return Expression::Primary {
-                    literal: None,
-                    expression: Some(Box::new(exp)),
-                };
+                return self.collect_group();
+            } else if next.is_literal() {
+                return (
+                    Some(Expression::Primary {
+                        literal: Some(next),
+                        expression: None,
+                    }),
+                    None,
+                );
             } else {
-                return Expression::Primary {
-                    literal: Some(next),
-                    expression: None,
-                };
+                return (
+                    None,
+                    Some(ParseError {
+                        token: Some(next),
+                        message: "Expect expression.".to_string(),
+                    }),
+                );
             }
+        } else {
+            (None, None)
         }
-        else {
-            panic!("")
-        }
-
     }
     pub fn get_next(&mut self) -> Token {
         if let Some((i, token)) = self.tokens.next() {
@@ -193,86 +245,107 @@ impl<'a> ExpressionTree<'a> {
         }
     }
 
-
-    pub fn unary(&mut self) -> Expression {
-     
+    pub fn unary(&mut self) -> (Option<Expression>, Option<ParseError>) {
         let mut exp = None;
-        while !self.is_empty() && self.peek().is_unary()  {
+        if !self.is_empty() && self.peek().is_unary() {
             let u = self.get_next();
-            let next =  self.unary();
-            exp = Some(Expression::Unary { unary:u, expression: Box::new(next) })
+            let next = self.unary();
+            if let (Some(next), _) = next {
+                exp = Some((
+                    Some(Expression::Unary {
+                        unary: u,
+                        expression: Box::new(next),
+                    }),
+                    None,
+                ))
+            } else {
+                return next;
+            }
         }
-        if let Some(unary) = exp {
-            unary
-        }
-        else {
+        if exp.is_some() {
+            exp.unwrap()
+        } else {
             self.primary()
-
         }
-    
     }
-    pub fn factor(&mut self) -> Expression {
+    pub fn factor(&mut self) -> (Option<Expression>, Option<ParseError>) {
         let mut expr = self.unary();
 
-        while !self.is_empty() && self.peek().is_factor()  {
+        while !self.is_empty() && self.peek().is_factor() {
             let operator = self.get_next();
             let right = self.unary();
 
-            expr = Expression::Factor {
-                left_unary: Box::new(expr.clone()),
-                operator: operator,
-                right_unary: Box::new(right),
-            };
+            if right.0.is_some() && expr.0.is_some() {
+                expr = (
+                    Some(Expression::Factor {
+                        left_unary: Box::new(expr.0.unwrap().clone()),
+                        operator: operator,
+                        right_unary: Box::new(right.0.unwrap()),
+                    }),
+                    None,
+                );
+            }
         }
-
+        
         expr
     }
-    pub fn term(&mut self) -> Expression {
+    pub fn term(&mut self) -> (Option<Expression>, Option<ParseError>) {
         let mut expr = self.factor();
-     
-        while !self.is_empty() && self.peek().is_term() {
 
+        while !self.is_empty() && self.peek().is_term() {
             let operator = self.get_next();
 
             let right = self.factor();
-
-            expr = Expression::Term {
-                left_factor: Box::new(expr.clone()),
-                operator: operator,
-                right_factor: Box::new(right),
-            };
+            if right.1.is_some() && expr.1.is_some() {
+                expr = (
+                    Some(Expression::Term {
+                        left_factor: Box::new(expr.0.unwrap().clone()),
+                        operator: operator,
+                        right_factor: Box::new(right.0.unwrap()),
+                    }),
+                    None,
+                );
+            }
         }
 
         expr
     }
 
-    pub fn comparison(&mut self) -> Expression {
+    pub fn comparison(&mut self) -> (Option<Expression>, Option<ParseError>) {
         let mut expr = self.term();
 
-        while !self.is_empty() && self.peek().is_comparison()  {
+        while !self.is_empty() && self.peek().is_comparison() {
             let operator = self.get_next();
             let right = self.term();
-
-            expr = Expression::Comparison {
-                left_term: Box::new(expr.clone()),
-                operator: operator,
-                right_term: Box::new(right),
-            };
+            if right.0.is_some() && expr.0.is_some() {
+                expr = (
+                    Some(Expression::Comparison {
+                        left_term: Box::new(expr.0.unwrap().clone()),
+                        operator: operator,
+                        right_term: Box::new(right.0.unwrap()),
+                    }),
+                    None,
+                );
+            }
         }
 
         expr
     }
-    pub fn equality(&mut self) -> Expression {
+    pub fn equality(&mut self) -> (Option<Expression>, Option<ParseError>) {
         let mut expr = self.comparison();
-        while  !self.is_empty() && self.peek().is_equality()  {
+        while !self.is_empty() && self.peek().is_equality() {
             let operator = self.get_next();
             let right = self.comparison();
-
-            expr = Expression::Equality {
-                left_comparison: Box::new(expr.clone()),
-                operator: operator,
-                right_comparison: Box::new(right),
-            };
+            if right.0.is_some() && expr.0.is_some() {
+                expr = (
+                    Some(Expression::Equality {
+                        left_comparison: Box::new(expr.0.unwrap().clone()),
+                        operator: operator,
+                        right_comparison: Box::new(right.0.unwrap()),
+                    }),
+                    None,
+                );
+            }
         }
 
         expr
