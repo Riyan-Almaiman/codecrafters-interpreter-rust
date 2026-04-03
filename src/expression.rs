@@ -100,9 +100,8 @@ impl Expression {
                 if literal.is_some() {
                     let literal = literal.clone().unwrap();
                     let text = if literal.literal == "null".to_string() {
-                             literal.lexeme
-
-                    }else {
+                        literal.lexeme
+                    } else {
                         literal.literal
                     };
 
@@ -174,26 +173,22 @@ impl<'a> ExpressionTree<'a> {
 
         while let Some((i, token)) = self.tokens.next() {
             if matches!(token.token_type, TokenType::RIGHT_PAREN) {
-                found_right +=1;
+                found_right += 1;
                 if found_left == found_right {
-                     break;
+                    break;
                 }
             }
-             if matches!(token.token_type, TokenType::LEFT_PAREN) {
-                found_left+=1;
-            } 
-            
-                tokens.push(token.clone());
+            if matches!(token.token_type, TokenType::LEFT_PAREN) {
+                found_left += 1;
+            }
 
-            
-            
-
+            tokens.push(token.clone());
         }
-         let mut new_tree = ExpressionTree::new(&tokens);
-       
-         new_tree.parse();
+        let mut new_tree = ExpressionTree::new(&tokens);
+
+        new_tree.parse();
         eprintln!("{:?}", new_tree);
-        if found_right == found_left  {
+        if found_right == found_left {
             return new_tree.expression;
         } else {
             None
@@ -201,9 +196,7 @@ impl<'a> ExpressionTree<'a> {
     }
     pub fn primary(&mut self, token: Token) -> Option<Expression> {
         if matches!(token.token_type, TokenType::LEFT_PAREN) {
-
             if let Some(exp) = self.collect_group() {
-                
                 return Some(Expression::Primary {
                     literal: None,
                     expression: Some(Box::new(exp)),
