@@ -114,7 +114,6 @@ impl<'a> ExpressionTree<'a> {
         }
     }
     pub fn parse(&mut self) -> Option<Expression>  {
-                                                       println!("parse ");
 
         while let Some((i, token)) = self.tokens.next() {
 
@@ -130,7 +129,6 @@ impl<'a> ExpressionTree<'a> {
     pub fn expression(&mut self, token: Token)  {
 
         let mut exp: Option<Expression> = None;
-                                               println!("{:?}", token);
 
             if token.is_equality().is_some() && self.expression.is_some() {
                 exp = self.equality(token.clone());
@@ -169,13 +167,11 @@ impl<'a> ExpressionTree<'a> {
     pub fn primary(&mut self, token: Token) -> Option<Expression> {
         if matches!(token.token_type, TokenType::LEFT_PAREN) {
             let tokens = self.collect_group();
-                                                           println!("{:?}", tokens);
 
             if let Some(tokens) = tokens {
                 let mut new_tree = ExpressionTree::new(&tokens);
 
                 new_tree.parse();
-                                                                                           println!("new tree {:?}", new_tree);
 
                 if new_tree.expression.is_none() {
                     return None

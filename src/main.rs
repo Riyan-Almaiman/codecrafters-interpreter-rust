@@ -48,7 +48,6 @@ fn main() {
             let mut expression_tree = ExpressionTree::new(&scanner.tokens);
             expression_tree.parse();
             let exp = expression_tree.expression.unwrap();
-                        println!("{:?}",exp);
 
             println!("({})",exp.format_expression())
         }
