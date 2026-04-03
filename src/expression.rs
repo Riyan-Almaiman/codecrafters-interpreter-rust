@@ -153,7 +153,6 @@ impl<'a> ExpressionTree<'a> {
             if let Some(token) = self.tokens.next() {
               
                     self.parse_errors.push(ParseError { message: "Expect expression".to_string(), token: Some(token.1.clone()) });
-                
             }
             else {
                  self.expressions.push(exp);
