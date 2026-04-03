@@ -87,7 +87,7 @@ impl Expression {
                 if let Some(unary) = unary_type {
                     let unary = unary.lexeme.clone();
                     let exp = expression.format_expression();
-                    format!("{unary}{exp}")
+                    format!("({unary} {exp})")
                 } else {
                     let exp = expression.format_expression();
                     format!("{exp}")
@@ -168,32 +168,32 @@ impl<'a> ExpressionTree<'a> {
     }
     pub fn collect_group(&mut self) -> Option<Expression> {
         let mut tokens: Vec<Token> = Vec::new();
-        let mut exp = None;
 
-        let mut found_right = false;
+        let mut found_right = 0;
+        let mut found_left = 1;
+
         while let Some((i, token)) = self.tokens.next() {
             if matches!(token.token_type, TokenType::RIGHT_PAREN) {
-                found_right = true;
-                break;
+                found_right +=1;
+                if found_left == found_right {
+                     break;
+                }
             }
              if matches!(token.token_type, TokenType::LEFT_PAREN) {
-                exp = self.collect_group()
+                found_left+=1;
             } 
-            else {
+            
                 tokens.push(token.clone());
 
-            }
+            
             
 
         }
          let mut new_tree = ExpressionTree::new(&tokens);
-         if exp.is_some() {
-                new_tree.expression = Some(Expression::Primary { literal: None, expression: Some(Box::new(exp.unwrap().clone())) });
-
-         }
+       
          new_tree.parse();
-
-        if found_right {
+        eprintln!("{:?}", new_tree);
+        if found_right == found_left  {
             return new_tree.expression;
         } else {
             None
