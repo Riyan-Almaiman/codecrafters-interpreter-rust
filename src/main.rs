@@ -42,19 +42,18 @@ fn main() {
             if &scanner.tokens.len() < &1 {
                    std::process::exit(65);
             }
+
             let mut expression_tree = ExpressionTree::new(&scanner.tokens);
 
             expression_tree.parse();
-            if expression_tree.expressions.len() > 0 {
-                for exp in expression_tree.expressions {
-                    println!("{}", exp.format_expression())
-                }
-            } else {
-                                exit_code = 65;
+            if let Some(expression) = expression_tree.expression {
+                    println!("{}", expression.format_expression())
+                
+            } else if let Some(err) = expression_tree.parse_error {
+                         exit_code = 65;
 
-                for err in expression_tree.parse_errors {
                     eprintln!("{}", err.format())
-                }
+                
             }
                         std::process::exit(exit_code);
 

@@ -114,8 +114,8 @@ impl Expression {
 
 pub struct ExpressionTree<'a> {
     pub tokens: Peekable<std::iter::Enumerate<Iter<'a, Token>>>,
-    pub parse_errors: Vec<ParseError>,
-    pub expressions: Vec<Expression>,
+    pub parse_error: Option<ParseError>,
+    pub expression: Option<Expression>,
 }
 #[derive(Clone, Debug)]
 
@@ -128,7 +128,7 @@ impl ParseError {
         let token = self.token.clone().unwrap();
         let location = if token.lexeme.is_empty() {
             "end".to_string()
-        }else {
+        } else {
             token.lexeme
         };
         format!(
@@ -143,28 +143,29 @@ impl<'a> ExpressionTree<'a> {
     pub fn new(tokens: &'a Vec<Token>) -> Self {
         Self {
             tokens: tokens.iter().enumerate().peekable(),
-            parse_errors: Vec::new(),
-            expressions: Vec::new(),
+            parse_error: None,
+            expression: None,
         }
     }
     pub fn parse(&mut self) {
         let (exp, err) = self.expression();
+
         if let Some(exp) = exp {
             if let Some(token) = self.tokens.next() {
                 if matches!(token.1.token_type, TokenType::EOF) {
-                    self.expressions.push(exp);
+                    self.expression = Some(exp);
+                } else {
+                    self.parse_error = Some(ParseError {
+                        message: "Expect expression".to_string(),
+                        token: Some(token.1.clone()),
+                    });
                 }
-                else {
-                    self.parse_errors.push(ParseError { message: "Expect expression".to_string(), token: Some(token.1.clone()) });
-                }
-            }
-            else {
-                 self.expressions.push(exp);
-
+            } else {
+                self.expression = Some(exp);
             }
         }
         if let Some(err) = err {
-            self.parse_errors.push(err);
+            self.parse_error = Some(err)
         }
     }
     pub fn expression(&mut self) -> (Option<Expression>, Option<ParseError>) {
@@ -174,11 +175,12 @@ impl<'a> ExpressionTree<'a> {
         let mut tokens: Vec<Token> = Vec::new();
         let mut found_right = 0;
         let mut found_left = 1;
-
+        let mut right_token = None;
         while let Some((i, token)) = self.tokens.next() {
             if matches!(token.token_type, TokenType::RIGHT_PAREN) {
                 found_right += 1;
                 if found_left == found_right {
+                    right_token = Some(token);
                     break;
                 }
             }
@@ -189,17 +191,21 @@ impl<'a> ExpressionTree<'a> {
             tokens.push(token.clone());
         }
         let mut new_tree: ExpressionTree<'_> = ExpressionTree::new(&tokens);
-
         if found_right == found_left {
             new_tree.parse();
-            if !new_tree.parse_errors.is_empty() {
-                self.parse_errors.append(&mut new_tree.parse_errors);
+            if new_tree.parse_error.is_none()&&  new_tree.expression.is_none(){
+                 return (
+                None,
+                Some(ParseError {
+                    message: "Expect expression.".to_string(),
+                    token: right_token.cloned(),
+                }),
+            );
             }
-            if new_tree.expressions.len() == 1 {
-                    (Some(new_tree.expressions[0].clone()), None)
-
-            }else {
-                (None, None)
+            if new_tree.parse_error.is_some() {
+                return (None, new_tree.parse_error);
+            } else {
+                return (new_tree.expression, None);
             }
         } else {
             return (
@@ -212,6 +218,7 @@ impl<'a> ExpressionTree<'a> {
         }
     }
     pub fn primary(&mut self) -> (Option<Expression>, Option<ParseError>) {
+
         if !self.is_empty() {
             let next = self.get_next();
             if matches!(next.token_type, TokenType::LEFT_PAREN) {
@@ -247,6 +254,7 @@ impl<'a> ExpressionTree<'a> {
 
     pub fn unary(&mut self) -> (Option<Expression>, Option<ParseError>) {
         let mut exp = None;
+
         if !self.is_empty() && self.peek().is_unary() {
             let u = self.get_next();
             let next = self.unary();
@@ -261,7 +269,8 @@ impl<'a> ExpressionTree<'a> {
             } else {
                 return next;
             }
-        }
+        }       
+
         if exp.is_some() {
             exp.unwrap()
         } else {
@@ -273,7 +282,7 @@ impl<'a> ExpressionTree<'a> {
 
         while !self.is_empty() && self.peek().is_factor() {
             let operator = self.get_next();
-            let right = self.unary();
+            let right: (Option<Expression>, Option<ParseError>) = self.unary();
 
             if right.0.is_some() && expr.0.is_some() {
                 expr = (
@@ -284,19 +293,22 @@ impl<'a> ExpressionTree<'a> {
                     }),
                     None,
                 );
+            } else if right.1.is_some() {
+                expr = right;
             }
         }
-        
+
         expr
     }
     pub fn term(&mut self) -> (Option<Expression>, Option<ParseError>) {
-        let mut expr = self.factor();
+        let mut expr: (Option<Expression>, Option<ParseError>) = self.factor();
 
         while !self.is_empty() && self.peek().is_term() {
             let operator = self.get_next();
 
-            let right = self.factor();
-            if right.1.is_some() && expr.1.is_some() {
+            let right: (Option<Expression>, Option<ParseError>) = self.factor();
+         
+            if right.0.is_some() && expr.0.is_some() {
                 expr = (
                     Some(Expression::Term {
                         left_factor: Box::new(expr.0.unwrap().clone()),
@@ -305,6 +317,8 @@ impl<'a> ExpressionTree<'a> {
                     }),
                     None,
                 );
+            } else  {
+                expr = right;
             }
         }
 
@@ -312,7 +326,7 @@ impl<'a> ExpressionTree<'a> {
     }
 
     pub fn comparison(&mut self) -> (Option<Expression>, Option<ParseError>) {
-        let mut expr = self.term();
+        let mut expr: (Option<Expression>, Option<ParseError>) = self.term();
 
         while !self.is_empty() && self.peek().is_comparison() {
             let operator = self.get_next();
@@ -326,6 +340,8 @@ impl<'a> ExpressionTree<'a> {
                     }),
                     None,
                 );
+            } else if right.1.is_some() {
+                expr = right;
             }
         }
 
@@ -335,7 +351,7 @@ impl<'a> ExpressionTree<'a> {
         let mut expr = self.comparison();
         while !self.is_empty() && self.peek().is_equality() {
             let operator = self.get_next();
-            let right = self.comparison();
+            let right: (Option<Expression>, Option<ParseError>) = self.comparison();
             if right.0.is_some() && expr.0.is_some() {
                 expr = (
                     Some(Expression::Equality {
@@ -345,6 +361,8 @@ impl<'a> ExpressionTree<'a> {
                     }),
                     None,
                 );
+            } else if right.1.is_some() {
+                expr = right;
             }
         }
 
@@ -352,7 +370,9 @@ impl<'a> ExpressionTree<'a> {
     }
 
     pub fn peek(&mut self) -> Token {
+
         if let Some((i, token)) = self.tokens.peek() {
+
             return (**token).clone().clone();
         } else {
             panic!("peeked end")
