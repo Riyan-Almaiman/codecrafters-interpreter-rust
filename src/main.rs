@@ -48,14 +48,13 @@ fn main() {
             let mut expression_tree = ExpressionTree::new(&scanner.tokens);
             expression_tree.parse();
             let exp = expression_tree.expression;
-            // if let Some(exp) = exp {
-            //     println!("{}",exp.format_expression())
+            if let Some(exp) = exp {
+                println!("{}",exp.format_expression())
 
-            // }
-            // else {
-            //     println!()
-            // }
-                            println!("{}",exp.unwrap().format_expression())
+            }
+            else {
+                println!()
+            }
 
         }
         _ => {
