@@ -166,38 +166,47 @@ impl<'a> ExpressionTree<'a> {
 
         self.expression = exp
     }
-    pub fn collect_group(&mut self) -> Option<Vec<Token>> {
-        let mut tokens = Vec::new();
+    pub fn collect_group(&mut self) -> Option<Expression> {
+        let mut tokens: Vec<Token> = Vec::new();
+        let mut exp = None;
+
         let mut found_right = false;
         while let Some((i, token)) = self.tokens.next() {
             if matches!(token.token_type, TokenType::RIGHT_PAREN) {
                 found_right = true;
                 break;
             }
+             if matches!(token.token_type, TokenType::LEFT_PAREN) {
+                exp = self.collect_group()
+            } 
+            else {
+                tokens.push(token.clone());
 
-            tokens.push(token.clone());
+            }
+            
+
         }
+         let mut new_tree = ExpressionTree::new(&tokens);
+         if exp.is_some() {
+                new_tree.expression = Some(Expression::Primary { literal: None, expression: Some(Box::new(exp.unwrap().clone())) });
+
+         }
+         new_tree.parse();
+
         if found_right {
-            return Some(tokens);
+            return new_tree.expression;
         } else {
             None
         }
     }
     pub fn primary(&mut self, token: Token) -> Option<Expression> {
         if matches!(token.token_type, TokenType::LEFT_PAREN) {
-            let tokens = self.collect_group();
 
-            if let Some(tokens) = tokens {
-                let mut new_tree = ExpressionTree::new(&tokens);
-
-                new_tree.parse();
-
-                if new_tree.expression.is_none() {
-                    return None;
-                }
+            if let Some(exp) = self.collect_group() {
+                
                 return Some(Expression::Primary {
                     literal: None,
-                    expression: Some(Box::new(new_tree.expression.unwrap().clone())),
+                    expression: Some(Box::new(exp)),
                 });
             } else {
                 return None;
