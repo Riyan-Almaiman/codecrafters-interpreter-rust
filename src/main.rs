@@ -40,8 +40,7 @@ fn main() {
         }
         "parse" => {
             if &scanner.tokens.len() < &1 {
-                                        std::process::exit(65);
-
+                   std::process::exit(65);
             }
             let mut expression_tree = ExpressionTree::new(&scanner.tokens);
 
