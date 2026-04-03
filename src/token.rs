@@ -1,4 +1,4 @@
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 
 pub enum TokenType {
     // Single-character tokens.
@@ -48,6 +48,7 @@ pub enum TokenType {
 
     EOF,
 }
+#[derive(Debug, Clone)]
 pub struct Token {
     pub(crate) token_type: TokenType,
     pub lexeme: String,
@@ -82,4 +83,90 @@ impl Token {
             _ => TokenType::IDENTIFIER,
         }
     }
+    pub fn is_operator(&self) -> Option<String> {
+        let op = match self.token_type {
+            TokenType::BANG => "!",
+            TokenType::BANG_EQUAL => "!=",
+            TokenType::EQUAL => "=",
+            TokenType::EQUAL_EQUAL => "==",
+            TokenType::GREATER => ">",
+            TokenType::GREATER_EQUAL => ">=",
+            TokenType::LESS => "<",
+            TokenType::LESS_EQUAL => "<=",
+            TokenType::PLUS => "+",
+            TokenType::MINUS => "-",
+            TokenType::STAR => "*",
+            TokenType::SLASH => "/",
+            _ => return None,
+        };
+
+        Some(op.to_string())
+    }
+    pub fn is_literal(&self) -> Option<String> {
+        let op = match self.token_type {
+            TokenType::NUMBER => &self.lexeme,
+            TokenType::STRING => &self.lexeme,
+            TokenType::TRUE => &self.lexeme,
+            TokenType::FALSE => &self.lexeme,
+            TokenType::NIL => &self.lexeme,
+            _ => return None,
+        };
+
+        Some(op.to_string())
+    }
+    pub fn is_unary(&self) -> Option<String> {
+        let op = match self.token_type {
+            TokenType::MINUS => &self.lexeme,
+            TokenType::BANG => &self.lexeme,
+
+            _ => return None,
+        };
+
+        Some(op.to_string())
+    }
+
+    pub fn is_equality(&self) -> Option<String> {
+        let op = match self.token_type {
+            TokenType::BANG_EQUAL => &self.lexeme,
+            TokenType::EQUAL_EQUAL => &self.lexeme,
+
+            _ => return None,
+        };
+
+        Some(op.to_string())
+    }
+    pub fn is_comparison(&self) -> Option<String> {
+        let op = match self.token_type {
+            TokenType::GREATER => &self.lexeme,
+            TokenType::GREATER_EQUAL => &self.lexeme,
+            TokenType::LESS => &self.lexeme,
+            TokenType::LESS_EQUAL => &self.lexeme,
+
+            _ => return None,
+        };
+
+        Some(op.to_string())
+    }
+    pub fn is_factor(&self) -> Option<String> {
+        let op = match self.token_type {
+            TokenType::SLASH => &self.lexeme,
+            TokenType::STAR => &self.lexeme,
+
+            _ => return None,
+        };
+
+        Some(op.to_string())
+    }
+    pub fn is_term(&self) -> Option<String> {
+        let op = match self.token_type {
+            TokenType::PLUS => &self.lexeme,
+            TokenType::MINUS => &self.lexeme,
+
+            _ => return None,
+        };
+
+        Some(op.to_string())
+    }
+
+
 }
