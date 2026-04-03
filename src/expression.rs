@@ -198,7 +198,7 @@ impl<'a> ExpressionTree<'a> {
     pub fn unary(&mut self) -> Expression {
    
         let mut exp = None;
-        while self.peek().is_unary() && !self.is_empty() {
+        while !self.is_empty() && self.peek().is_unary()  {
             let u = self.get_next();
             let next =  self.unary();
             exp = Some(Expression::Unary { unary:u, expression: Box::new(next) })
@@ -216,7 +216,7 @@ impl<'a> ExpressionTree<'a> {
     pub fn factor(&mut self) -> Expression {
         let mut expr = self.unary();
 
-        while self.peek().is_factor() && !self.is_empty() {
+        while !self.is_empty() && self.peek().is_factor()  {
             let operator = self.get_next();
             let right = self.unary();
 
@@ -232,7 +232,7 @@ impl<'a> ExpressionTree<'a> {
     pub fn term(&mut self) -> Expression {
         let mut expr = self.factor();
 
-        while self.peek().is_term() && !self.is_empty() {
+        while !self.is_empty() && self.peek().is_term() {
             let operator = self.get_next();
             let right = self.factor();
 
@@ -249,7 +249,7 @@ impl<'a> ExpressionTree<'a> {
     pub fn comparison(&mut self) -> Expression {
         let mut expr = self.term();
 
-        while self.peek().is_comparison() && !self.is_empty() {
+        while !self.is_empty() && self.peek().is_comparison()  {
             let operator = self.get_next();
             let right = self.term();
 
@@ -264,7 +264,7 @@ impl<'a> ExpressionTree<'a> {
     }
     pub fn equality(&mut self) -> Expression {
         let mut expr = self.comparison();
-        while self.peek().is_equality() && !self.is_empty() {
+        while  !self.is_empty() && self.peek().is_equality()  {
             let operator = self.get_next();
             let right = self.comparison();
 
