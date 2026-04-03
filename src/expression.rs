@@ -1,10 +1,7 @@
 use core::panic;
-use std::{clone, iter::Peekable, slice::Iter};
+use std::{ iter::Peekable, slice::Iter};
 
-use crate::{
-    expression,
-    token::{self, Token, TokenType},
-};
+use crate::token::{ self, Token, TokenType};
 
 #[derive(Clone, Debug)]
 pub enum Expression {
@@ -37,6 +34,9 @@ pub enum Expression {
         expression: Option<Box<Expression>>,
     },
 }
+//(-93 + 56) * (54 * 52) / (58 + 42)
+//(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
+// (/ (* (group (+ (- 93.0) 56.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
 impl Expression {
     pub fn format_expression(&self) -> String {
         let text = match self {
@@ -119,7 +119,6 @@ impl Expression {
 
 pub struct ExpressionTree<'a> {
     pub tokens: Peekable<std::iter::Enumerate<Iter<'a, Token>>>,
-    pub expression: Option<Expression>,
 }
 
 impl Expression {}
@@ -127,7 +126,6 @@ impl Expression {}
 impl<'a> ExpressionTree<'a> {
     pub fn new(tokens: &'a Vec<Token>) -> Self {
         Self {
-            expression: None,
             tokens: tokens.iter().enumerate().peekable(),
         }
     }
@@ -156,9 +154,9 @@ impl<'a> ExpressionTree<'a> {
 
             tokens.push(token.clone());
         }
-        let mut new_tree = ExpressionTree::new(&tokens);
+        let mut new_tree: ExpressionTree<'_> = ExpressionTree::new(&tokens);
 
-        
+
         if found_right == found_left {
             return new_tree.parse();
         } else {
@@ -166,6 +164,7 @@ impl<'a> ExpressionTree<'a> {
         }
     }
     pub fn primary(&mut self) ->Expression {
+        
         if !self.is_empty()  {
             let next = self.get_next();
             if matches!(next.token_type, TokenType::LEFT_PAREN) {
@@ -196,20 +195,19 @@ impl<'a> ExpressionTree<'a> {
 
 
     pub fn unary(&mut self) -> Expression {
-   
+     
         let mut exp = None;
         while !self.is_empty() && self.peek().is_unary()  {
             let u = self.get_next();
             let next =  self.unary();
             exp = Some(Expression::Unary { unary:u, expression: Box::new(next) })
         }
-
-        let primary = self.primary();
         if let Some(unary) = exp {
             unary
         }
         else {
-            primary
+            self.primary()
+
         }
     
     }
@@ -231,9 +229,11 @@ impl<'a> ExpressionTree<'a> {
     }
     pub fn term(&mut self) -> Expression {
         let mut expr = self.factor();
-
+     
         while !self.is_empty() && self.peek().is_term() {
+
             let operator = self.get_next();
+
             let right = self.factor();
 
             expr = Expression::Term {
