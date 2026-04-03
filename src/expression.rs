@@ -151,12 +151,9 @@ impl<'a> ExpressionTree<'a> {
         let (exp, err) = self.expression();
         if let Some(exp) = exp {
             if let Some(token) = self.tokens.next() {
-                if matches!(token.1.token_type, TokenType::EOF) {
-                    self.expressions.push(exp);
-                }
-                else {
+              
                     self.parse_errors.push(ParseError { message: "Expect expression".to_string(), token: Some(token.1.clone()) });
-                }
+                
             }
             else {
                  self.expressions.push(exp);
