@@ -78,7 +78,7 @@ impl Expression {
                     },
                     Expression::Primary { literal, expression } => {
                                 if literal.is_some() {
-                                    let literal = literal.clone().unwrap().lexeme.clone();
+                                    let literal = literal.clone().unwrap().literal.clone();
                                              return format!("{literal}");
 
                                 }
