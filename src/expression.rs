@@ -110,7 +110,7 @@ impl Expression {
                 }
                 if expression.is_some() {
                     let exp = expression.clone().unwrap().format_expression();
-                    format!("({exp})")
+                    format!("(group {exp})")
                 } else {
                     panic!("primary has both none");
                 }
