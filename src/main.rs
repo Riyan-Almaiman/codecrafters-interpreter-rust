@@ -53,7 +53,7 @@ fn main() {
                                 exit_code = 65;
 
                 for err in expression_tree.parse_errors {
-                    println!("{}", err.format())
+                    eprintln!("{}", err.format())
                 }
             }
                         std::process::exit(exit_code);
