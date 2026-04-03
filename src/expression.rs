@@ -193,7 +193,7 @@ impl<'a> ExpressionTree<'a> {
         let mut new_tree: ExpressionTree<'_> = ExpressionTree::new(&tokens);
         if found_right == found_left {
             new_tree.parse();
-            if new_tree.parse_error.is_none()&&  new_tree.expression.is_none(){
+            if new_tree.parse_error.is_none() &&  new_tree.expression.is_none(){
                  return (
                 None,
                 Some(ParseError {
@@ -205,7 +205,7 @@ impl<'a> ExpressionTree<'a> {
             if new_tree.parse_error.is_some() {
                 return (None, new_tree.parse_error);
             } else {
-                return (new_tree.expression, None);
+                return (Some(Expression::Primary { literal:None, expression: Some(Box::new(new_tree.expression.unwrap())) }), None);
             }
         } else {
             return (
