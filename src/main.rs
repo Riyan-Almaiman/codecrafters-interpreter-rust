@@ -47,10 +47,14 @@ fn main() {
                     println!("{}", exp.format_expression())
                 }
             } else {
+                                exit_code = 65;
+
                 for err in expression_tree.parse_errors {
                     println!("{}", err.format())
                 }
             }
+                        std::process::exit(exit_code);
+
         }
         _ => {
             eprintln!("Unknown command: {}", command);
