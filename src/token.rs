@@ -119,6 +119,7 @@ impl  NumberType {
 impl Token {
     pub fn to_string(&self) -> String {
         match &self.token_type {
+            TokenType::NUMBER(i) =>  format!("NUMBER {} {}",  self.lexeme, self.literal),
             _ => format!("{:?} {} {}", self.token_type, self.lexeme, self.literal),
         }
     }
