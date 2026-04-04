@@ -1,10 +1,10 @@
 use core::panic;
 use std::{iter::Peekable, slice::Iter};
-
+use crate::evaluator::ValueType;
 use crate::token::{self, Token, TokenType};
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 
-pub struct TwoSidedExpression {
+pub struct BinaryExpression {
     pub left: Box<Expression>,
     pub operator: Token,
     pub right: Box<Expression>,
@@ -12,18 +12,18 @@ pub struct TwoSidedExpression {
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Expression {
     Equality {
-        expression: TwoSidedExpression,
+        expression: BinaryExpression,
     },
     Comparison {
-        expression: TwoSidedExpression,
+        expression: BinaryExpression,
 
     },
     Term {
-        expression: TwoSidedExpression,
+        expression: BinaryExpression,
 
     },
     Factor {
-        expression: TwoSidedExpression,
+        expression: BinaryExpression,
 
     },
     Unary {
@@ -37,6 +37,18 @@ pub enum Expression {
 //(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
 // (/ (* (group (+ (- 93.0) 56.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
 impl Expression {
+    pub(crate) fn eval_binary<F>(
+        &self,
+        expression: &BinaryExpression,
+        f: F,
+    ) -> ValueType
+    where
+        F: Fn(&Token, ValueType, ValueType) -> ValueType,
+    {
+        let left = expression.left.evaluate();
+        let right = expression.right.evaluate();
+        f(&expression.operator, left, right)
+    }
     pub fn format_expression(&self) -> String {
         let text = match self {
             Expression::Equality {
@@ -278,7 +290,7 @@ impl<'a> ExpressionTree<'a> {
                 let left = expr.0.take().unwrap();
                 expr = (
                     Some(Expression::Factor {
-                        expression: TwoSidedExpression {
+                        expression: BinaryExpression {
                             left: Box::new(left),
                             operator,
                             right: Box::new(right.0.unwrap()),
@@ -307,7 +319,7 @@ impl<'a> ExpressionTree<'a> {
 
                 expr = (
                     Some(Expression::Term {
-                        expression: TwoSidedExpression {
+                        expression: BinaryExpression {
                             left: Box::new(left),
                             operator,
                             right: Box::new(right.0.unwrap()),
@@ -334,7 +346,7 @@ impl<'a> ExpressionTree<'a> {
 
                 expr = (
                     Some(Expression::Comparison {
-                        expression: TwoSidedExpression {
+                        expression: BinaryExpression {
                             left: Box::new(expr.0.take().unwrap()),
                             operator,
                             right: Box::new(right.0.unwrap()),
@@ -359,7 +371,7 @@ impl<'a> ExpressionTree<'a> {
                 expr = (
 
                     Some(Expression::Equality {
-                        expression: TwoSidedExpression {
+                        expression: BinaryExpression {
                             left : Box::new(expr.0.take().unwrap()),
                             operator,
                             right: Box::new(right.0.unwrap()),

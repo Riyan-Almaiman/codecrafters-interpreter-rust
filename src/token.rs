@@ -157,27 +157,27 @@ impl Token {
         }
     }
 
-    pub fn eval(&self, first: ValueType, second: Option<ValueType>) -> ValueType {
-        if self.is_equality() {
-            return self.use_equality(first, second.unwrap())
-        }
-        if self.is_comparison(){
-            return self.use_comparison(first, second.unwrap())
-        }
-        if self.is_term() {
-            return self.use_term(first, second.unwrap())
-        }
-        if self.is_factor() {
-            return self.use_factor(first, second.unwrap())
-        }
-        if self.is_unary() {
-            return self.use_unary(first)
-        }
-        if self.is_primary() {
-           return  self.use_primary()
-        }
-        panic!()
-    }
+    // pub fn eval(&self, first: ValueType, second: Option<ValueType>) -> ValueType {
+    //     if self.is_equality() {
+    //         return self.use_equality(first, second.unwrap())
+    //     }
+    //     if self.is_comparison(){
+    //         return self.use_comparison(first, second.unwrap())
+    //     }
+    //     if self.is_term() {
+    //         return self.use_term(first, second.unwrap())
+    //     }
+    //     if self.is_factor() {
+    //         return self.use_factor(first, second.unwrap())
+    //     }
+    //     if self.is_unary() {
+    //         return self.use_unary(first)
+    //     }
+    //     if self.is_primary() {
+    //        return  self.use_primary()
+    //     }
+    //     panic!()
+    // }
     pub fn is_primary(&self) -> bool{
         let op = match self.token_type {
             TokenType::NUMBER(_) => &self.lexeme,
