@@ -27,7 +27,9 @@ fn main() {
 
     let scanner = Scanner::new(&file_contents).scan();
     let expression_tree = ExpressionTree::new(&scanner.tokens).parse();
-
+            if &scanner.tokens.len() < &1 {
+                std::process::exit(65);
+            }
     match command.as_str() {
         "tokenize" => {
             if scanner.errors.len() > 0 {
@@ -39,7 +41,6 @@ fn main() {
             for e in scanner.errors {
                 eprintln!("{e}");
             }
-            std::process::exit(exit_code);
         }
         "parse" => {
             if &scanner.tokens.len() < &1 {
@@ -53,15 +54,16 @@ fn main() {
 
                 eprintln!("{}", err.format())
             }
-            std::process::exit(exit_code);
         }
         "evaluate" => {
-            if &scanner.tokens.len() < &1 {
-                std::process::exit(65);
-            }
-
+           
             if let Some(expression) = expression_tree.expression {
-                println!("{}", expression.evaluate().to_string())
+                            let eval = expression.evaluate();
+                match eval {
+                    evaluator::ValueType::Error { .. } => {exit_code = 70;}
+                    _ => ()
+                }
+                println!("{}", eval.to_string())
             } else if let Some(err) = expression_tree.parse_error {
                 exit_code = 65;
 
@@ -72,5 +74,8 @@ fn main() {
         _ => {
             eprintln!("Unknown command: {}", command);
         }
+
     }
+                        std::process::exit(exit_code)
+
 }
