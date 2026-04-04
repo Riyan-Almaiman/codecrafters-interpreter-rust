@@ -37,18 +37,7 @@ pub enum Expression {
 //(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
 // (/ (* (group (+ (- 93.0) 56.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
 impl Expression {
-    pub(crate) fn eval_binary<F>(
-        &self,
-        expression: &BinaryExpression,
-        f: F,
-    ) -> ValueType
-    where
-        F: Fn(&Token, ValueType, ValueType) -> ValueType,
-    {
-        let left = expression.left.evaluate();
-        let right = expression.right.evaluate();
-        f(&expression.operator, left, right)
-    }
+  
     pub fn format_expression(&self) -> String {
         let text = match self {
             Expression::Equality {

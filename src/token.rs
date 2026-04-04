@@ -2,6 +2,7 @@ use std::cmp::{Ordering, PartialEq, PartialOrd};
 use std::num::{ParseFloatError, ParseIntError};
 use std::ops::Add;
 use crate::evaluator::ValueType;
+use crate::expression::BinaryExpression;
 
 #[derive(Debug, Clone, PartialEq, PartialOrd)]
 
@@ -66,7 +67,9 @@ pub struct Token {
     pub literal: String,
     pub line: usize,
 }
+pub struct ComparisonResult {
 
+}
 impl  NumberType {
     pub fn to_string(&self) -> String {
          match self {
@@ -74,6 +77,13 @@ impl  NumberType {
              NumberType::Float(f) => f.to_string(),
          }
     }
+    pub(crate) fn to_f64(&self) -> f64 {
+        match self {
+            NumberType::Int(i) => *i as f64,
+            NumberType::Float(f) => *f,
+        }
+    }
+
     pub fn add(self, other: Self) -> Self {
         match (self, other) {
             (NumberType::Int(a), NumberType::Int(b)) => NumberType::Int(a + b),
@@ -273,13 +283,14 @@ impl Token {
         true
     }
     pub fn use_comparison(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
+        eprintln!(" {:?}  {:?} {:?}", self, first_arg, second_arg);
 
         match self.token_type {
 
-            TokenType::GREATER => ValueType::Boolean(first_arg > second_arg),
-            TokenType::GREATER_EQUAL => ValueType::Boolean(first_arg >= second_arg),
-            TokenType::LESS => ValueType::Boolean(first_arg < second_arg),
-            TokenType::LESS_EQUAL => ValueType::Boolean(first_arg <= second_arg),
+            TokenType::GREATER => ValueType::Boolean(first_arg.compare(&second_arg, TokenType::GREATER)),
+            TokenType::GREATER_EQUAL => ValueType::Boolean(first_arg.compare(&second_arg, TokenType::GREATER_EQUAL)),
+            TokenType::LESS => ValueType::Boolean(first_arg.compare(&second_arg, TokenType::LESS)),
+            TokenType::LESS_EQUAL => ValueType::Boolean(first_arg.compare(&second_arg, TokenType::LESS_EQUAL)),
 
             _ => panic!("not a comparison"),
         }

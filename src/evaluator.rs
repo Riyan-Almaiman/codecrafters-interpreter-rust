@@ -1,8 +1,8 @@
-use crate::expression::Expression;
-use crate::token::NumberType;
+use crate::expression::{BinaryExpression, Expression};
+use crate::token::{NumberType, Token, TokenType};
 use std::ops::Add;
 
-#[derive(PartialEq, PartialOrd)]
+#[derive(PartialEq, PartialOrd, Debug)]
 pub enum ValueType {
     Number(NumberType),
     String(String),
@@ -47,12 +47,54 @@ impl ValueType {
             _ => panic!("cant add {} and {}", self.to_string(), other.to_string()),
         }
     }
+    pub fn compare(&self,  other: &ValueType, comparison: TokenType) -> bool {
+        match self {
+            ValueType::Number(left) => {
+
+                if let ValueType::Number(right) = other {
+                    let left = left.to_f64();
+                    let right = right.to_f64();
+
+                    match comparison {
+                        TokenType::BANG_EQUAL => left != right,
+                        TokenType::EQUAL_EQUAL => left== right,
+                        TokenType::GREATER => left > right,
+                        TokenType::GREATER_EQUAL => left >= right,
+                        TokenType::LESS => left < right,
+                        TokenType::LESS_EQUAL => left <= right,
+                        _ => panic!("Invalid comparison operator"),
+                    }
+                } else {
+                    panic!("cant add {} and {}", self.to_string(), other.to_string());
+                }
+            }
+            ValueType::String(left) => {
+                if let ValueType::String(right) = other {
+                    match comparison {
+                        TokenType::BANG_EQUAL => left != right,
+                        TokenType::EQUAL_EQUAL => left == right,
+                        TokenType::GREATER => left > right,
+                        TokenType::GREATER_EQUAL => left >= right,
+                        TokenType::LESS => left < right,
+                        TokenType::LESS_EQUAL => left <= right,
+                        _ => panic!("Invalid comparison operator"),
+                    }
+                } else {
+                    panic!("cant add {} and {}", self.to_string(), other.to_string());
+                }
+            }
+            _ => panic!("cant add {} and {}", self.to_string(), other.to_string()),
+        }
+
+
+
+    }
 }
 
 impl Expression {
     pub fn evaluate(&self) -> ValueType {
-        eprintln!(" {:?}", self);
         let res = self.inner_eval();
+
         match res {
             ValueType::Expression(e) => e.evaluate(),
             _ => res,
@@ -83,4 +125,18 @@ impl Expression {
             Expression::Primary { expression } => expression.use_primary(),
         }
     }
+    pub fn eval_binary<F>(
+        &self,
+        expression: &BinaryExpression,
+        f: F,
+    ) -> ValueType
+    where
+        F: Fn(&Token, ValueType, ValueType) -> ValueType,
+    {
+
+        let left = expression.left.evaluate();
+        let right = expression.right.evaluate();
+        f(&expression.operator, left, right)
+    }
+
 }
