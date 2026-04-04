@@ -260,22 +260,28 @@ impl Token {
 
         true
     }
-    pub fn use_comparison(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
-        eprintln!(" {:?}  {:?} {:?}", self, first_arg, second_arg);
+    pub fn use_comparison(&self, left: ValueType, right: ValueType) -> ValueType {
+           match left {
+            ValueType::Number(left) => {
+                if let ValueType::Number(right) = right {
+                    let left = left.to_f64();
+                    let right = right.to_f64();
 
-        match self.token_type {
-            TokenType::GREATER => {
-                ValueType::Boolean(first_arg.compare(&second_arg, TokenType::GREATER))
+                    match self.token_type {
+                        TokenType::BANG_EQUAL => ValueType::Boolean(left != right),
+                        TokenType::EQUAL_EQUAL =>ValueType::Boolean(left == right),
+                        TokenType::GREATER => ValueType::Boolean(left > right),
+                        TokenType::GREATER_EQUAL => ValueType::Boolean(left >= right),
+                        TokenType::LESS => ValueType::Boolean(left < right),
+                        TokenType::LESS_EQUAL =>  ValueType::Boolean(left <= right),
+                        _ => panic!("Invalid comparison operator"),
+                    }
+                } else {
+                    panic!("cant add {} and {}", self.to_string(), right.to_string());
+                }
             }
-            TokenType::GREATER_EQUAL => {
-                ValueType::Boolean(first_arg.compare(&second_arg, TokenType::GREATER_EQUAL))
-            }
-            TokenType::LESS => ValueType::Boolean(first_arg.compare(&second_arg, TokenType::LESS)),
-            TokenType::LESS_EQUAL => {
-                ValueType::Boolean(first_arg.compare(&second_arg, TokenType::LESS_EQUAL))
-            }
-
-            _ => panic!("not a comparison"),
+          
+            _ => ValueType::Error{message: "Operands must be two numbers or two strings.".to_string(), line: self.line},
         }
     }
     pub fn is_factor(&self) -> bool {

@@ -58,42 +58,28 @@ impl ValueType {
             _ => panic!("cant add {} and {}", self.to_string(), other.to_string()),
         }
     }
-    pub fn compare(&self, other: &ValueType, comparison: TokenType) -> bool {
+    pub fn compare(&self, other: &ValueType, comparison: Token) -> ValueType {
         match self {
             ValueType::Number(left) => {
                 if let ValueType::Number(right) = other {
                     let left = left.to_f64();
                     let right = right.to_f64();
 
-                    match comparison {
-                        TokenType::BANG_EQUAL => left != right,
-                        TokenType::EQUAL_EQUAL => left == right,
-                        TokenType::GREATER => left > right,
-                        TokenType::GREATER_EQUAL => left >= right,
-                        TokenType::LESS => left < right,
-                        TokenType::LESS_EQUAL => left <= right,
+                    match comparison.token_type {
+                        TokenType::BANG_EQUAL => ValueType::Boolean(left != right),
+                        TokenType::EQUAL_EQUAL =>ValueType::Boolean(left == right),
+                        TokenType::GREATER => ValueType::Boolean(left > right),
+                        TokenType::GREATER_EQUAL => ValueType::Boolean(left >= right),
+                        TokenType::LESS => ValueType::Boolean(left < right),
+                        TokenType::LESS_EQUAL =>  ValueType::Boolean(left <= right),
                         _ => panic!("Invalid comparison operator"),
                     }
                 } else {
                     panic!("cant add {} and {}", self.to_string(), other.to_string());
                 }
             }
-            ValueType::String(left) => {
-                if let ValueType::String(right) = other {
-                    match comparison {
-                        TokenType::BANG_EQUAL => left != right,
-                        TokenType::EQUAL_EQUAL => left == right,
-                        TokenType::GREATER => left > right,
-                        TokenType::GREATER_EQUAL => left >= right,
-                        TokenType::LESS => left < right,
-                        TokenType::LESS_EQUAL => left <= right,
-                        _ => panic!("Invalid comparison operator"),
-                    }
-                } else {
-                    panic!("cant add {} and {}", self.to_string(), other.to_string());
-                }
-            }
-            _ => panic!("cant add {} and {}", self.to_string(), other.to_string()),
+          
+            _ => ValueType::Error{message: "Operands must be two numbers or two strings.".to_string(), line: comparison.line},
         }
     }
 }
