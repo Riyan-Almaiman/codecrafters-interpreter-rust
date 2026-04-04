@@ -320,7 +320,7 @@ impl Token {
 
                 }
             },
-            _=> panic!("not a number"),
+            _=> ValueType::Error {message: "Operands must be numbers.".to_string(), line: self.line },
         }
     }
     pub fn is_term(&self) -> bool{
