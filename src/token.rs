@@ -74,7 +74,7 @@ impl  NumberType {
              NumberType::Float(f) => f.to_string(),
          }
     }
-    fn add(self, other: Self) -> Self {
+    pub fn add(self, other: Self) -> Self {
         match (self, other) {
             (NumberType::Int(a), NumberType::Int(b)) => NumberType::Int(a + b),
 
@@ -84,7 +84,7 @@ impl  NumberType {
             (NumberType::Float(a), NumberType::Int(b)) => NumberType::Float(a + b as f64),
         }
     }
-    fn sub(self, other: Self) -> Self {
+    pub fn sub(self, other: Self) -> Self {
         match (self, other) {
             (NumberType::Int(a), NumberType::Int(b)) => NumberType::Int(a - b),
 
@@ -94,7 +94,7 @@ impl  NumberType {
             (NumberType::Float(a), NumberType::Int(b)) => NumberType::Float(a - b as f64),
         }
     }
-    fn mult(self, other: Self) -> Self {
+    pub fn mult(self, other: Self) -> Self {
         match (self, other) {
             (NumberType::Int(a), NumberType::Int(b)) => NumberType::Int(a * b),
 
@@ -104,7 +104,7 @@ impl  NumberType {
             (NumberType::Float(a), NumberType::Int(b)) => NumberType::Float(a * b as f64),
         }
     }
-    fn div(self, other: Self) -> Self {
+    pub  fn div(self, other: Self) -> Self {
         match (self, other) {
             (NumberType::Int(a), NumberType::Int(b)) => NumberType::Float(a as f64 / b as f64),
 

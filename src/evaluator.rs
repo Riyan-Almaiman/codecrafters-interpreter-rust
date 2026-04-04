@@ -1,3 +1,4 @@
+use std::ops::Add;
 use crate::expression::{Expression, BinaryExpression};
 use crate::token::NumberType;
 
@@ -26,6 +27,27 @@ impl ValueType {
             ValueType::Nil => "nil".to_string(),
             _ => panic!("not a string value"),
         }
+    }
+    pub fn add(&self, other: &ValueType) -> ValueType {
+         match self {
+             ValueType::Number(left) => {
+                    if let ValueType::Number(right) = other {
+                          ValueType::Number(left.clone().add(right.clone()))
+                    }else {
+                        panic!("cant add {} and {}", self.to_string(), other.to_string());
+                    }
+             }
+             ValueType::String(s) => {
+                 if let ValueType::String(right) = other {
+                     ValueType::String(s.clone().add(&right))
+                 }
+                 else {
+                     panic!("cant add {} and {}", self.to_string(), other.to_string());
+                 }
+             }
+             _ =>                     panic!("cant add {} and {}", self.to_string(), other.to_string())
+             
+         }
     }
 }
 
