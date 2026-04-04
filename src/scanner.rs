@@ -222,16 +222,11 @@ impl<'a> Scanner<'a> {
             }
             _ => {
                 if Self::isDigit(c) {
-                    let next = self.find_number(c);
-                    if let Some(c) = next {
-                        self.parse_char(c);
-                    }
+                    self.find_number(c);
                 } else if Self::isAlpha(c) {
-                    let next = self.parse_identifier(c);
-                    if let Some(c) = next {
-                        self.parse_char(c);
-                    }
-                } else {
+                    self.parse_identifier(c);
+                }
+                else {
                     self.errors.push(self.format_char_error(c));
                 }
             }
@@ -251,29 +246,28 @@ impl<'a> Scanner<'a> {
             false
         }
     }
-    pub fn find_number(&mut self, n: char) -> Option<char> {
+    pub fn find_number(&mut self, n: char) {
         let mut number = String::new();
         let mut decimals = String::new();
         let mut found_dot = false;
-        let mut next = None;
+
         number.push(n);
-        while let Some((i, c)) = self.chars.next() {
-            if c == '.' {
-                if found_dot {
-                    break;
-                }
+
+        while let Some((_, c)) = self.chars.peek() {
+            let c = *c;
+
+            if c == '.' && !found_dot {
                 found_dot = true;
-            } else {
-                if Self::isDigit(c) {
-                    if !found_dot {
-                        number.push(c);
-                    } else {
-                        decimals.push(c);
-                    }
+                self.chars.next();
+            } else if Self::isDigit(c) {
+                if !found_dot {
+                    number.push(c);
                 } else {
-                    next = Some(c);
-                    break;
+                    decimals.push(c);
                 }
+                self.chars.next();
+            } else {
+                break;
             }
         }
 
@@ -282,7 +276,8 @@ impl<'a> Scanner<'a> {
         } else {
             let mut dec = String::new();
             let mut found_non_zero = false;
-            for (i, d) in decimals.char_indices().rev() {
+
+            for (_, d) in decimals.char_indices().rev() {
                 if !found_non_zero {
                     if d != '0' {
                         found_non_zero = true;
@@ -292,40 +287,40 @@ impl<'a> Scanner<'a> {
                     dec.push(d);
                 }
             }
+
             if dec.is_empty() {
                 "0".to_string()
             } else {
                 dec.chars().rev().collect()
             }
         };
+
         let lexeme = if decimals.is_empty() {
             number.clone()
         } else {
             format!("{}.{}", number, decimals)
         };
+
         self.tokens.push(Token {
             token_type: TokenType::NUMBER(self.parse_number(lexeme.as_str())),
-            lexeme: lexeme,
+            lexeme,
             literal: format!("{}.{}", number, literal),
             line: self.line,
         });
-        next
     }
 
-    pub fn parse_identifier(&mut self, c: char) -> Option<char> {
+    pub fn parse_identifier(&mut self, c: char)  {
         let mut identifier = String::new();
         identifier.push(c);
-        let mut next = None;
-        while let Some((i, c)) = self.chars.next() {
-            if c.is_whitespace() {
-                break;
-            }
-            if !Self::isAlpha(c) && !Self::isDigit(c) {
-                next = Some(c);
-                break;
-            }
+        while let Some((_, next)) = self.chars.peek() {
+            let next = *next;
 
-            identifier.push(c);
+            if Self::isAlpha(next) || Self::isDigit(next) {
+                identifier.push(next);
+                self.chars.next();
+            } else {
+                break;
+            }
         }
         let token_type = Token::match_identifier(&identifier);
         self.tokens.push(Token {
@@ -334,7 +329,7 @@ impl<'a> Scanner<'a> {
             literal: "null".to_string(),
             line: self.line,
         });
-        next
+
     }
     pub fn find_string_literal(&mut self) {
         let mut literal = String::new();
