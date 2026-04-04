@@ -94,8 +94,8 @@ fn main() {
                             eprintln!("{}", res.to_string());
 
 
-                            exit_code = 70;
-                            break;
+                                std::process::exit(70)
+
                         },
                      
 
