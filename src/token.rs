@@ -106,7 +106,7 @@ impl  NumberType {
     }
     fn div(self, other: Self) -> Self {
         match (self, other) {
-            (NumberType::Int(a), NumberType::Int(b)) => NumberType::Int(a / b),
+            (NumberType::Int(a), NumberType::Int(b)) => NumberType::Float(a as f64 / b as f64),
 
             (NumberType::Float(a), NumberType::Float(b)) => NumberType::Float(a / b),
 
