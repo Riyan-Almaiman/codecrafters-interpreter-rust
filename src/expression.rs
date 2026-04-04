@@ -32,6 +32,7 @@ pub enum Expression {
     },
     Group { expression: Box<Expression> },
     Primary { expression: Token },
+    Command{command_token: Token, expression: Box<Expression>}
 }
 //(-93 + 56) * (54 * 52) / (58 + 42)
 //(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
@@ -93,6 +94,7 @@ impl Expression {
                 let exp = expression.format_expression();
                 format!("(group {exp})")
             }
+            _=> unimplemented!()
         };
         text
     }
@@ -135,7 +137,8 @@ impl<'a> ExpressionTree<'a> {
         }
     }
     pub fn parse(mut self) -> Self {
-        let (exp, err) = self.expression();
+        
+        let (exp, err) = self.command();
 
         if let Some(exp) = exp {
             if let Some(token) = self.tokens.next() {
@@ -377,7 +380,31 @@ impl<'a> ExpressionTree<'a> {
 
         expr
     }
+    pub fn command(&mut self) -> (Option<Expression>, Option<ParseError>) {
+        while !self.is_empty() && self.peek().is_command() {
+            let command = self.get_next();
+            let right: (Option<Expression>, Option<ParseError>) = self.equality();
+            if right.0.is_some() {
+             return  (
 
+                    Some(Expression::Command {
+                        expression:  Box::new(right.0.unwrap()),
+                        command_token: command
+                    }
+
+                    ),
+                    None,
+                )
+            } else if right.1.is_some() {
+                return right
+            }else {
+                       return (None, Some(ParseError{message: "Syntax Error".to_string(), token: Some(command) }))
+
+            }
+        }
+        panic!("panic at command tree")
+
+    }
     pub fn peek(&mut self) -> Token {
         if let Some((i, token)) = self.tokens.peek() {
     return (*token).clone();

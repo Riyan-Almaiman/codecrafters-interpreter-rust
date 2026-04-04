@@ -194,6 +194,7 @@ impl Token {
 
         true
     }
+  
     pub fn use_primary(&self) -> ValueType {
         match &self.token_type {
             TokenType::NUMBER(n) => ValueType::Number(n.clone()),

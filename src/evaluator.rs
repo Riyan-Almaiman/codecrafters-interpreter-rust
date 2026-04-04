@@ -10,6 +10,7 @@ pub enum ValueType {
     Expression(Expression),
     Nil,
     Error { line: usize, message: String },
+    Void
 }
 impl ValueType {
     pub fn is_error(&self) -> bool {
@@ -36,7 +37,7 @@ impl ValueType {
             ValueType::Error { line, message } => {
                     format!("{}\n[line {}]", message, line)
             }
-            _ => panic!("not a string value"),
+            _ => panic!("not a string value {:?}", self),
         }
     }
 
@@ -78,6 +79,12 @@ impl Expression {
 
             Expression::Group { expression } => expression.evaluate(),
             Expression::Primary { expression } => expression.use_primary(),
+            Expression::Command { command_token, expression } => {
+                        let exp = expression.evaluate();
+                        command_token.run(exp)
+
+
+            },
         }
     }
     pub fn eval_binary<F>(&self, expression: &BinaryExpression, f: F) -> ValueType

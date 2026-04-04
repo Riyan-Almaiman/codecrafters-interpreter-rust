@@ -2,14 +2,15 @@
 use std::env;
 use std::fs;
 
+use crate::evaluator::ValueType;
 use crate::expression::ExpressionTree;
 use crate::scanner::Scanner;
+mod commands;
 mod evaluator;
 mod expression;
 mod operators;
 mod scanner;
 mod token;
-
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
@@ -26,10 +27,9 @@ fn main() {
     });
 
     let scanner = Scanner::new(&file_contents).scan();
-    let expression_tree = ExpressionTree::new(&scanner.tokens).parse();
-            if &scanner.tokens.len() < &1 {
-                std::process::exit(65);
-            }
+    if &scanner.tokens.len() < &1 {
+        std::process::exit(65);
+    }
     match command.as_str() {
         "tokenize" => {
             if scanner.errors.len() > 0 {
@@ -46,6 +46,7 @@ fn main() {
             if &scanner.tokens.len() < &1 {
                 std::process::exit(65);
             }
+            let expression_tree = ExpressionTree::new(&scanner.tokens).parse();
 
             if let Some(expression) = expression_tree.expression {
                 println!("{}", expression.format_expression())
@@ -56,30 +57,53 @@ fn main() {
             }
         }
         "evaluate" => {
-           
+            let expression_tree = ExpressionTree::new(&scanner.tokens).parse();
             if let Some(expression) = expression_tree.expression {
-                            let eval = expression.evaluate();
+                let eval = expression.evaluate();
                 match eval {
                     evaluator::ValueType::Error { .. } => {
-                         eprintln!("{}", eval.to_string());
+                        eprintln!("{}", eval.to_string());
 
                         exit_code = 70;
                     }
-                    _ => println!("{}", eval.to_string())
-
+                    _ => println!("{}", eval.to_string()),
                 }
             } else if let Some(err) = expression_tree.parse_error {
                 exit_code = 65;
 
                 eprintln!("{}", err.format())
             }
+        }
+        "run" => {
+            let expressions: Vec<_> = scanner
+                .tokens
+                .split(|t| t.token_type == token::TokenType::SEMICOLON)
+                .map(|tokens| tokens.to_vec())
+                .collect();
+            for exp in expressions {
+                let exp = ExpressionTree::new(&exp).parse();
+                if exp.parse_error.is_some() {
+                    eprintln!("{}", exp.parse_error.unwrap().format());
 
+                    std::process::exit(65)
+                } else if exp.expression.is_some() {
+                    let res = exp.expression.unwrap().evaluate();
+                    match res {
+                        ValueType::Error { .. } => {
+                            eprintln!("{}", res.to_string());
+
+                            exit_code = 70;
+                        },
+                        ValueType::Void => (),
+
+                        _ => println!("{}", res.to_string()),
+                    }
+                }
+            }
         }
         _ => {
             eprintln!("Unknown command: {}", command);
         }
-
     }
-                        std::process::exit(exit_code)
-
+    std::process::exit(exit_code)
 }
