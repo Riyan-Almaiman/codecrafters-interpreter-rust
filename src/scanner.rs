@@ -32,13 +32,12 @@ impl<'a> Scanner<'a> {
         } else {
             NumberType::Int(num.parse::<isize>().unwrap())
         }
-
     }
     pub fn scan(mut self) -> Self {
-         loop {
-             if !self.advance() {
-                 break;
-             }
+        loop {
+            if !self.advance() {
+                break;
+            }
         }
         self
     }
@@ -225,8 +224,7 @@ impl<'a> Scanner<'a> {
                     self.find_number(c);
                 } else if Self::isAlpha(c) {
                     self.parse_identifier(c);
-                }
-                else {
+                } else {
                     self.errors.push(self.format_char_error(c));
                 }
             }
@@ -309,7 +307,7 @@ impl<'a> Scanner<'a> {
         });
     }
 
-    pub fn parse_identifier(&mut self, c: char)  {
+    pub fn parse_identifier(&mut self, c: char) {
         let mut identifier = String::new();
         identifier.push(c);
         while let Some((_, next)) = self.chars.peek() {
@@ -329,7 +327,6 @@ impl<'a> Scanner<'a> {
             literal: "null".to_string(),
             line: self.line,
         });
-
     }
     pub fn find_string_literal(&mut self) {
         let mut literal = String::new();
@@ -345,9 +342,9 @@ impl<'a> Scanner<'a> {
                 return;
             } else {
                 if c == '\n' {
-                    self.errors.push(self.format_string_literal_error());
                     self.line += 1;
-                    return;
+                    literal.push(c);
+                    continue;
                 }
 
                 literal.push(c);
