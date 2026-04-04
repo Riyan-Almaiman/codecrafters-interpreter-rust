@@ -13,7 +13,9 @@ impl ValueType {
     pub fn get_bool(&self) -> bool {
         match self {
             ValueType::Boolean(b) => *b,
-            _ => panic!("not a boolean value"),
+            ValueType::Nil => false,
+            ValueType::Expression(_) => panic!("tried to parse expression as bool"),
+            _=> true
         }
     }
     pub fn to_string(&self) -> String {

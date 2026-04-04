@@ -349,7 +349,8 @@ impl Token {
             TokenType::FALSE  => false,
             TokenType::TRUE=> true,
             TokenType::NIL  => false,
-            _ =>  panic!("not a boolean"),
+
+            _ =>  true,
         }
     }
 }
