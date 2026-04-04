@@ -61,7 +61,7 @@ fn main() {
                             let eval = expression.evaluate();
                 match eval {
                     evaluator::ValueType::Error { .. } => {
-                                        eprintln!("{}", eval.to_string())
+                         eprintln!("{}", eval.to_string());
 
                         exit_code = 70;
                     }
