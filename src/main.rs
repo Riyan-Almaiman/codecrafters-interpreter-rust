@@ -85,19 +85,16 @@ fn main() {
                 let exp = ExpressionTree::new(&exp).parse();
                 if exp.parse_error.is_some() {
                     eprintln!("{}", exp.parse_error.unwrap().format());
-
                     std::process::exit(65)
                 } else if exp.expression.is_some() {
                     let res = exp.expression.unwrap().evaluate();
+
                     match res {
                         ValueType::Error { .. } => {
                             eprintln!("{}", res.to_string());
-
-
-                                std::process::exit(70)
+                            std::process::exit(70)
 
                         },
-                     
 
                         _ => (),
                     }

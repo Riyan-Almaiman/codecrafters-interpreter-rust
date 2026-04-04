@@ -81,6 +81,9 @@ impl Expression {
             Expression::Primary { expression } => expression.use_primary(),
             Expression::Command { command_token, expression } => {
                         let exp = expression.evaluate();
+                        if exp.is_error(){
+                            return exp
+                        }
                         command_token.run(exp)
 
 
