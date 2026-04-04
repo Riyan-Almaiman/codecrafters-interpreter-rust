@@ -9,8 +9,16 @@ pub enum ValueType {
     Boolean(bool),
     Expression(Expression),
     Nil,
+    Error { line: usize, message: String },
 }
 impl ValueType {
+    pub fn is_error(&self) -> bool {
+        if let ValueType::Error { .. } = self {
+            true
+        } else {
+            false
+        }
+    }
     pub fn get_bool(&self) -> bool {
         match self {
             ValueType::Boolean(b) => *b,
@@ -25,6 +33,9 @@ impl ValueType {
             ValueType::String(s) => s.clone(),
             ValueType::Boolean(b) => b.to_string(),
             ValueType::Nil => "nil".to_string(),
+            ValueType::Error { line, message } => {
+                    format!("{}\n[line {}]", message, line)
+            }
             _ => panic!("not a string value"),
         }
     }
@@ -47,17 +58,16 @@ impl ValueType {
             _ => panic!("cant add {} and {}", self.to_string(), other.to_string()),
         }
     }
-    pub fn compare(&self,  other: &ValueType, comparison: TokenType) -> bool {
+    pub fn compare(&self, other: &ValueType, comparison: TokenType) -> bool {
         match self {
             ValueType::Number(left) => {
-
                 if let ValueType::Number(right) = other {
                     let left = left.to_f64();
                     let right = right.to_f64();
 
                     match comparison {
                         TokenType::BANG_EQUAL => left != right,
-                        TokenType::EQUAL_EQUAL => left== right,
+                        TokenType::EQUAL_EQUAL => left == right,
                         TokenType::GREATER => left > right,
                         TokenType::GREATER_EQUAL => left >= right,
                         TokenType::LESS => left < right,
@@ -85,9 +95,6 @@ impl ValueType {
             }
             _ => panic!("cant add {} and {}", self.to_string(), other.to_string()),
         }
-
-
-
     }
 }
 
@@ -118,6 +125,9 @@ impl Expression {
 
             Expression::Unary { unary, expression } => {
                 let operand = expression.evaluate();
+                if operand.is_error() {
+                    return operand;
+                }
                 unary.use_unary(operand)
             }
 
@@ -125,18 +135,18 @@ impl Expression {
             Expression::Primary { expression } => expression.use_primary(),
         }
     }
-    pub fn eval_binary<F>(
-        &self,
-        expression: &BinaryExpression,
-        f: F,
-    ) -> ValueType
+    pub fn eval_binary<F>(&self, expression: &BinaryExpression, f: F) -> ValueType
     where
         F: Fn(&Token, ValueType, ValueType) -> ValueType,
     {
-
         let left = expression.left.evaluate();
         let right = expression.right.evaluate();
+        if left.is_error() {
+            return left
+        }
+        if right.is_error() {
+            return right
+        }
         f(&expression.operator, left, right)
     }
-
 }

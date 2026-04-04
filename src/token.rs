@@ -2,7 +2,7 @@ use std::cmp::{Ordering, PartialEq, PartialOrd};
 use std::num::{ParseFloatError, ParseIntError};
 use std::ops::Add;
 use crate::evaluator::ValueType;
-use crate::expression::BinaryExpression;
+use crate::expression::{BinaryExpression, ParseError};
 
 #[derive(Debug, Clone, PartialEq, PartialOrd)]
 
@@ -240,11 +240,11 @@ impl Token {
                         NumberType::Int(i) => ValueType::Number(NumberType::Int(-i)),
                         NumberType::Float(f) => ValueType::Number(NumberType::Float(-f))
                     },
-                    _ => panic!("not a number")
+                    _ => ValueType::Error {message: "Operand must be a number.".to_string(), line: self.line },
                 }
             },
             TokenType::BANG => {
-                 ValueType::Boolean(!operand.get_bool())
+                ValueType::Boolean(!operand.get_bool())
             },
 
             _ => panic!("cannot use unary operator"),

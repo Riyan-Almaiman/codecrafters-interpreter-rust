@@ -37,7 +37,7 @@ pub enum Expression {
 //(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
 // (/ (* (group (+ (- 93.0) 56.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
 impl Expression {
-  
+
     pub fn format_expression(&self) -> String {
         let text = match self {
             Expression::Equality {
@@ -107,8 +107,8 @@ pub struct ExpressionTree<'a> {
 #[derive(Clone, Debug)]
 
 pub struct ParseError {
-    message: String,
-    token: Option<Token>,
+    pub(crate) message: String,
+    pub(crate) token: Option<Token>,
 }
 impl ParseError {
     pub fn format(&self) -> String {
