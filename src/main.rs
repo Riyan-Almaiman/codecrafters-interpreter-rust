@@ -82,6 +82,8 @@ fn main() {
                 .map(|tokens: &[token::Token]| tokens.to_vec())
                 .collect();
             for exp in expressions {
+                                    eprintln!("{:?}", exp);
+
                 let exp = ExpressionTree::new(&exp).parse();
                 if exp.parse_error.is_some() {
                     eprintln!("{}", exp.parse_error.unwrap().format());

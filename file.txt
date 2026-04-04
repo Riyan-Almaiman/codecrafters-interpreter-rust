@@ -1,2 +1,2 @@
-print "95" + "quz";
-print false * (11 + 74);
+var world = 10;
+print world;

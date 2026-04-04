@@ -160,7 +160,6 @@ impl Token {
             _ => TokenType::IDENTIFIER,
         }
     }
-
     // pub fn eval(&self, first: ValueType, second: Option<ValueType>) -> ValueType {
     //     if self.is_equality() {
     //         return self.use_equality(first, second.unwrap())
