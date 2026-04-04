@@ -4,10 +4,12 @@ use std::fs;
 
 use crate::expression::ExpressionTree;
 use crate::scanner::Scanner;
-use crate::token::TokenType;
+mod evaluator;
 mod expression;
+mod operators;
 mod scanner;
 mod token;
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
@@ -23,8 +25,9 @@ fn main() {
         String::new()
     });
 
-    let mut scanner = Scanner::new(&file_contents);
-    while scanner.advance() == true {}
+    let scanner = Scanner::new(&file_contents).scan();
+    let expression_tree = ExpressionTree::new(&scanner.tokens).parse();
+
     match command.as_str() {
         "tokenize" => {
             if scanner.errors.len() > 0 {
@@ -40,22 +43,30 @@ fn main() {
         }
         "parse" => {
             if &scanner.tokens.len() < &1 {
-                   std::process::exit(65);
+                std::process::exit(65);
             }
 
-            let mut expression_tree = ExpressionTree::new(&scanner.tokens);
-
-            expression_tree.parse();
             if let Some(expression) = expression_tree.expression {
-                    println!("{}", expression.format_expression())
-                
+                println!("{}", expression.format_expression())
             } else if let Some(err) = expression_tree.parse_error {
-                         exit_code = 65;
+                exit_code = 65;
 
-                    eprintln!("{}", err.format())
-                
+                eprintln!("{}", err.format())
             }
-                        std::process::exit(exit_code);
+            std::process::exit(exit_code);
+        }
+        "evaluate" => {
+            if &scanner.tokens.len() < &1 {
+                std::process::exit(65);
+            }
+
+            if let Some(expression) = expression_tree.expression {
+                println!("{}", expression.evaluate().to_string())
+            } else if let Some(err) = expression_tree.parse_error {
+                exit_code = 65;
+
+                eprintln!("{}", err.format())
+            }
 
         }
         _ => {

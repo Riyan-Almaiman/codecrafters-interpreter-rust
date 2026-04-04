@@ -2,37 +2,36 @@ use core::panic;
 use std::{iter::Peekable, slice::Iter};
 
 use crate::token::{self, Token, TokenType};
+#[derive(Clone, Debug, PartialEq, PartialOrd)]
 
-#[derive(Clone, Debug)]
+pub struct TwoSidedExpression {
+    pub left: Box<Expression>,
+    pub operator: Token,
+    pub right: Box<Expression>,
+}
+#[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Expression {
     Equality {
-        left_comparison: Box<Expression>,
-        operator: Token,
-        right_comparison: Box<Expression>,
+        expression: TwoSidedExpression,
     },
     Comparison {
-        left_term: Box<Expression>,
-        operator: Token,
-        right_term: Box<Expression>,
+        expression: TwoSidedExpression,
+
     },
     Term {
-        left_factor: Box<Expression>,
-        operator: Token,
-        right_factor: Box<Expression>,
+        expression: TwoSidedExpression,
+
     },
     Factor {
-        left_unary: Box<Expression>,
-        operator: Token,
-        right_unary: Box<Expression>,
+        expression: TwoSidedExpression,
+
     },
     Unary {
         unary: Token,
         expression: Box<Expression>,
     },
-    Primary {
-        literal: Option<Token>,
-        expression: Option<Box<Expression>>,
-    },
+    Group { expression: Box<Expression> },
+    Primary { expression: Token },
 }
 //(-93 + 56) * (54 * 52) / (58 + 42)
 //(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
@@ -41,43 +40,35 @@ impl Expression {
     pub fn format_expression(&self) -> String {
         let text = match self {
             Expression::Equality {
-                left_comparison,
-                operator,
-                right_comparison,
+                expression
             } => {
-                let left = left_comparison.format_expression();
-                let right = right_comparison.format_expression();
-                let root = operator.lexeme.clone();
+                let left = expression.left.format_expression();
+                let right = expression.right.format_expression();
+                let root = expression.operator.lexeme.clone();
                 format!("({root} {left} {right})")
             }
             Expression::Comparison {
-                left_term,
-                operator,
-                right_term,
+                expression
             } => {
-                let left = left_term.format_expression();
-                let right = right_term.format_expression();
-                let root = operator.lexeme.clone();
+                let left = expression.left.format_expression();
+                let right = expression.right.format_expression();
+                let root = expression.operator.lexeme.clone();
                 format!("({root} {left} {right})")
             }
             Expression::Term {
-                left_factor,
-                operator,
-                right_factor,
+            expression
             } => {
-                let left = left_factor.format_expression();
-                let right = right_factor.format_expression();
-                let root = operator.lexeme.clone();
+                let left = expression.left.format_expression();
+                let right = expression.right.format_expression();
+                let root = expression.operator.lexeme.clone();
                 format!("({root} {left} {right})")
             }
             Expression::Factor {
-                left_unary,
-                operator,
-                right_unary,
+              expression
             } => {
-                let left = left_unary.format_expression();
-                let right = right_unary.format_expression();
-                let root = operator.lexeme.clone();
+                let left = expression.left.format_expression();
+                let right = expression.right.format_expression();
+                let root = expression.operator.lexeme.clone();
                 format!("({root} {left} {right})")
             }
             Expression::Unary { unary, expression } => {
@@ -86,25 +77,20 @@ impl Expression {
                 format!("({unary} {exp})")
             }
             Expression::Primary {
-                literal,
-                expression,
+                expression
             } => {
-                if literal.is_some() {
-                    let literal = literal.clone().unwrap();
-                    let text = if literal.literal == "null".to_string() {
-                        literal.lexeme
+                    let text = if expression.literal == "null".to_string() {
+                        &expression.lexeme
                     } else {
-                        literal.literal
+                        &expression.literal
                     };
 
                     return format!("{text}");
-                }
-                if expression.is_some() {
-                    let exp = expression.clone().unwrap().format_expression();
-                    format!("(group {exp})")
-                } else {
-                    panic!("primary has both none");
-                }
+
+            }
+            Expression::Group { expression } => {
+                let exp = expression.format_expression();
+                format!("(group {exp})")
             }
         };
         text
@@ -147,7 +133,7 @@ impl<'a> ExpressionTree<'a> {
             expression: None,
         }
     }
-    pub fn parse(&mut self) {
+    pub fn parse(mut self) -> Self {
         let (exp, err) = self.expression();
 
         if let Some(exp) = exp {
@@ -167,6 +153,7 @@ impl<'a> ExpressionTree<'a> {
         if let Some(err) = err {
             self.parse_error = Some(err)
         }
+        self
     }
     pub fn expression(&mut self) -> (Option<Expression>, Option<ParseError>) {
         self.equality()
@@ -190,22 +177,27 @@ impl<'a> ExpressionTree<'a> {
 
             tokens.push(token.clone());
         }
-        let mut new_tree: ExpressionTree<'_> = ExpressionTree::new(&tokens);
+        let  new_tree: ExpressionTree<'_> = ExpressionTree::new(&tokens).parse();
         if found_right == found_left {
-            new_tree.parse();
-            if new_tree.parse_error.is_none() &&  new_tree.expression.is_none(){
-                 return (
-                None,
-                Some(ParseError {
-                    message: "Expect expression.".to_string(),
-                    token: right_token.cloned(),
-                }),
-            );
+
+            if new_tree.parse_error.is_none() && new_tree.expression.is_none() {
+                return (
+                    None,
+                    Some(ParseError {
+                        message: "Expect expression.".to_string(),
+                        token: right_token.cloned(),
+                    }),
+                );
             }
             if new_tree.parse_error.is_some() {
                 return (None, new_tree.parse_error);
             } else {
-                return (Some(Expression::Primary { literal:None, expression: Some(Box::new(new_tree.expression.unwrap())) }), None);
+                return (
+                    Some(Expression::Group {
+                        expression: Box::new(new_tree.expression.unwrap()),
+                    }),
+                    None,
+                );
             }
         } else {
             return (
@@ -218,16 +210,14 @@ impl<'a> ExpressionTree<'a> {
         }
     }
     pub fn primary(&mut self) -> (Option<Expression>, Option<ParseError>) {
-
         if !self.is_empty() {
             let next = self.get_next();
             if matches!(next.token_type, TokenType::LEFT_PAREN) {
                 return self.collect_group();
-            } else if next.is_literal() {
+            } else if next.is_primary() {
                 return (
                     Some(Expression::Primary {
-                        literal: Some(next),
-                        expression: None,
+                        expression: next
                     }),
                     None,
                 );
@@ -269,7 +259,7 @@ impl<'a> ExpressionTree<'a> {
             } else {
                 return next;
             }
-        }       
+        }
 
         if exp.is_some() {
             exp.unwrap()
@@ -285,11 +275,15 @@ impl<'a> ExpressionTree<'a> {
             let right: (Option<Expression>, Option<ParseError>) = self.unary();
 
             if right.0.is_some() && expr.0.is_some() {
+                let left = expr.0.take().unwrap();
                 expr = (
                     Some(Expression::Factor {
-                        left_unary: Box::new(expr.0.unwrap().clone()),
-                        operator: operator,
-                        right_unary: Box::new(right.0.unwrap()),
+                        expression: TwoSidedExpression {
+                            left: Box::new(left),
+                            operator,
+                            right: Box::new(right.0.unwrap()),
+                        }
+
                     }),
                     None,
                 );
@@ -307,17 +301,22 @@ impl<'a> ExpressionTree<'a> {
             let operator = self.get_next();
 
             let right: (Option<Expression>, Option<ParseError>) = self.factor();
-         
+
             if right.0.is_some() && expr.0.is_some() {
+                                let left = expr.0.take().unwrap();
+
                 expr = (
                     Some(Expression::Term {
-                        left_factor: Box::new(expr.0.unwrap().clone()),
-                        operator: operator,
-                        right_factor: Box::new(right.0.unwrap()),
+                        expression: TwoSidedExpression {
+                            left: Box::new(left),
+                            operator,
+                            right: Box::new(right.0.unwrap()),
+                        }
+
                     }),
                     None,
                 );
-            } else  {
+            } else {
                 expr = right;
             }
         }
@@ -332,11 +331,15 @@ impl<'a> ExpressionTree<'a> {
             let operator = self.get_next();
             let right = self.term();
             if right.0.is_some() && expr.0.is_some() {
+
                 expr = (
                     Some(Expression::Comparison {
-                        left_term: Box::new(expr.0.unwrap().clone()),
-                        operator: operator,
-                        right_term: Box::new(right.0.unwrap()),
+                        expression: TwoSidedExpression {
+                            left: Box::new(expr.0.take().unwrap()),
+                            operator,
+                            right: Box::new(right.0.unwrap()),
+                        }
+
                     }),
                     None,
                 );
@@ -354,11 +357,16 @@ impl<'a> ExpressionTree<'a> {
             let right: (Option<Expression>, Option<ParseError>) = self.comparison();
             if right.0.is_some() && expr.0.is_some() {
                 expr = (
+
                     Some(Expression::Equality {
-                        left_comparison: Box::new(expr.0.unwrap().clone()),
-                        operator: operator,
-                        right_comparison: Box::new(right.0.unwrap()),
-                    }),
+                        expression: TwoSidedExpression {
+                            left : Box::new(expr.0.take().unwrap()),
+                            operator,
+                            right: Box::new(right.0.unwrap()),
+                        }
+                    }
+
+                    ),
                     None,
                 );
             } else if right.1.is_some() {
@@ -370,10 +378,8 @@ impl<'a> ExpressionTree<'a> {
     }
 
     pub fn peek(&mut self) -> Token {
-
         if let Some((i, token)) = self.tokens.peek() {
-
-            return (**token).clone().clone();
+    return (*token).clone();
         } else {
             panic!("peeked end")
         }

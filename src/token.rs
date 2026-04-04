@@ -1,4 +1,9 @@
-#[derive(Debug, Clone, PartialEq)]
+use std::cmp::{Ordering, PartialEq, PartialOrd};
+use std::num::{ParseFloatError, ParseIntError};
+use std::ops::Add;
+use crate::evaluator::ValueType;
+
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
 
 pub enum TokenType {
     // Single-character tokens.
@@ -26,7 +31,7 @@ pub enum TokenType {
     // Literals.
     IDENTIFIER,
     STRING,
-    NUMBER,
+    NUMBER(NumberType),
 
     // Keywords.
     AND,
@@ -48,12 +53,67 @@ pub enum TokenType {
 
     EOF,
 }
-#[derive(Debug, Clone)]
+#[derive(Clone, Debug, PartialEq, PartialOrd)]
+pub enum NumberType {
+    Int(isize),
+    Float(f64),
+}
+
+#[derive(Debug, Clone, PartialEq, PartialOrd)]
 pub struct Token {
     pub(crate) token_type: TokenType,
     pub lexeme: String,
     pub literal: String,
     pub line: usize,
+}
+
+impl  NumberType {
+    pub fn to_string(&self) -> String {
+         match self {
+             NumberType::Int(i) => i.to_string(),
+             NumberType::Float(f) => f.to_string(),
+         }
+    }
+    fn add(self, other: Self) -> Self {
+        match (self, other) {
+            (NumberType::Int(a), NumberType::Int(b)) => NumberType::Int(a + b),
+
+            (NumberType::Float(a), NumberType::Float(b)) => NumberType::Float(a + b),
+
+            (NumberType::Int(a), NumberType::Float(b)) => NumberType::Float(a as f64 + b),
+            (NumberType::Float(a), NumberType::Int(b)) => NumberType::Float(a + b as f64),
+        }
+    }
+    fn sub(self, other: Self) -> Self {
+        match (self, other) {
+            (NumberType::Int(a), NumberType::Int(b)) => NumberType::Int(a - b),
+
+            (NumberType::Float(a), NumberType::Float(b)) => NumberType::Float(a - b),
+
+            (NumberType::Int(a), NumberType::Float(b)) => NumberType::Float(a as f64 - b),
+            (NumberType::Float(a), NumberType::Int(b)) => NumberType::Float(a - b as f64),
+        }
+    }
+    fn mult(self, other: Self) -> Self {
+        match (self, other) {
+            (NumberType::Int(a), NumberType::Int(b)) => NumberType::Int(a * b),
+
+            (NumberType::Float(a), NumberType::Float(b)) => NumberType::Float(a * b),
+
+            (NumberType::Int(a), NumberType::Float(b)) => NumberType::Float(a as f64 * b),
+            (NumberType::Float(a), NumberType::Int(b)) => NumberType::Float(a * b as f64),
+        }
+    }
+    fn div(self, other: Self) -> Self {
+        match (self, other) {
+            (NumberType::Int(a), NumberType::Int(b)) => NumberType::Int(a / b),
+
+            (NumberType::Float(a), NumberType::Float(b)) => NumberType::Float(a / b),
+
+            (NumberType::Int(a), NumberType::Float(b)) => NumberType::Float(a as f64 / b),
+            (NumberType::Float(a), NumberType::Int(b)) => NumberType::Float(a / b as f64),
+        }
+    }
 }
 
 impl Token {
@@ -62,6 +122,18 @@ impl Token {
             _ => format!("{:?} {} {}", self.token_type, self.lexeme, self.literal),
         }
     }
+
+
+    pub fn get_number(&self) -> NumberType {
+        match &self.token_type {
+            TokenType::NUMBER(num) => {
+                num.clone()
+            },
+            _ =>  panic!("not a number"),
+
+        }
+    }
+
     pub fn match_identifier(s: &str) -> TokenType {
         match s {
             "and" => TokenType::AND,
@@ -83,28 +155,31 @@ impl Token {
             _ => TokenType::IDENTIFIER,
         }
     }
-    pub fn is_operator(&self) -> bool {
-        let op = match self.token_type {
-            TokenType::BANG => "!",
-            TokenType::BANG_EQUAL => "!=",
-            TokenType::EQUAL => "=",
-            TokenType::EQUAL_EQUAL => "==",
-            TokenType::GREATER => ">",
-            TokenType::GREATER_EQUAL => ">=",
-            TokenType::LESS => "<",
-            TokenType::LESS_EQUAL => "<=",
-            TokenType::PLUS => "+",
-            TokenType::MINUS => "-",
-            TokenType::STAR => "*",
-            TokenType::SLASH => "/",
-            _ => return false,
-        };
 
-        true
+    pub fn eval(&self, first: ValueType, second: Option<ValueType>) -> ValueType {
+        if self.is_equality() {
+            return self.use_equality(first, second.unwrap())
+        }
+        if self.is_comparison(){
+            return self.use_comparison(first, second.unwrap())
+        }
+        if self.is_term() {
+            return self.use_term(first, second.unwrap())
+        }
+        if self.is_factor() {
+            return self.use_factor(first, second.unwrap())
+        }
+        if self.is_unary() {
+            return self.use_unary(first)
+        }
+        if self.is_primary() {
+           return  self.use_primary()
+        }
+        panic!()
     }
-    pub fn is_literal(&self) -> bool{
+    pub fn is_primary(&self) -> bool{
         let op = match self.token_type {
-            TokenType::NUMBER => &self.lexeme,
+            TokenType::NUMBER(_) => &self.lexeme,
             TokenType::STRING => &self.lexeme,
             TokenType::TRUE => &self.lexeme,
             TokenType::FALSE => &self.lexeme,
@@ -113,6 +188,27 @@ impl Token {
         };
 
         true
+    }
+    pub fn use_primary(&self) -> ValueType {
+         match &self.token_type {
+            TokenType::NUMBER(n) => {
+                ValueType::Number(n.clone())
+            },
+            TokenType::STRING => {
+                ValueType::String(self.literal.clone())
+            },
+            TokenType::TRUE => {
+                ValueType::Boolean(true)
+            }
+            TokenType::FALSE => {
+                ValueType::Boolean(false)
+            }
+            TokenType::NIL => {
+                ValueType::Nil
+            }
+            _ => panic!("not a literal type"),
+        }
+
     }
     pub fn is_unary(&self) -> bool {
         let op = match self.token_type {
@@ -124,7 +220,26 @@ impl Token {
 
        true
     }
+    pub fn use_unary(&self, operand: ValueType) -> ValueType {
 
+        match self.token_type {
+            TokenType::MINUS => {
+                match operand {
+                    ValueType::Number(n) =>  match n {
+                        NumberType::Int(i) => ValueType::Number(NumberType::Int(-i)),
+                        NumberType::Float(f) => ValueType::Number(NumberType::Float(-f))
+                    },
+                    _ => panic!("not a number")
+                }
+            },
+            TokenType::BANG => {
+                 ValueType::Boolean(!operand.get_bool())
+            },
+
+            _ => panic!("cannot use unary operator"),
+        }
+
+    }
     pub fn is_equality(&self) -> bool {
         let op = match self.token_type {
             TokenType::BANG_EQUAL => &self.lexeme,
@@ -134,6 +249,15 @@ impl Token {
         };
 
         true
+    }
+    pub fn use_equality(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
+
+        match self.token_type {
+            TokenType::BANG_EQUAL => ValueType::Boolean(first_arg != second_arg),
+            TokenType::EQUAL_EQUAL => ValueType::Boolean(first_arg == second_arg),
+            _ => panic!("not a equality"),
+        }
+
     }
     pub fn is_comparison(&self) -> bool {
         let op = match self.token_type {
@@ -147,6 +271,19 @@ impl Token {
 
         true
     }
+    pub fn use_comparison(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
+
+        match self.token_type {
+
+            TokenType::GREATER => ValueType::Boolean(first_arg > second_arg),
+            TokenType::GREATER_EQUAL => ValueType::Boolean(first_arg >= second_arg),
+            TokenType::LESS => ValueType::Boolean(first_arg < second_arg),
+            TokenType::LESS_EQUAL => ValueType::Boolean(first_arg <= second_arg),
+
+            _ => panic!("not a comparison"),
+        }
+
+    }
     pub fn is_factor(&self) -> bool {
         let op = match self.token_type {
             TokenType::SLASH => &self.lexeme,
@@ -156,6 +293,23 @@ impl Token {
         };
 
         true
+    }
+    pub fn use_factor(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
+        match (first_arg, second_arg) {
+            (ValueType::Number(first_number), ValueType::Number(second_number)) => {
+                match self.token_type {
+                    TokenType::SLASH => {
+                        ValueType::Number(first_number.div(second_number))
+                    },
+                    TokenType::STAR => {
+                        ValueType::Number(first_number.mult(second_number))
+                    }
+                    _ =>  panic!("not a factor"),
+
+                }
+            },
+            _=> panic!("not a number"),
+        }
     }
     pub fn is_term(&self) -> bool{
         let op = match self.token_type {
@@ -167,6 +321,33 @@ impl Token {
 
         true
     }
+    pub fn use_term(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
+
+        match (first_arg, second_arg) {
+            (ValueType::Number(first_number), ValueType::Number(second_number)) => {
+                        match self.token_type {
+                            TokenType::PLUS => {
+                                ValueType::Number(first_number.add(second_number))
+                            },
+                            TokenType::MINUS => {
+                                ValueType::Number(first_number.sub(second_number))
+                            }
+                            _ =>  panic!("not term"),
+
+                        }
+            },
+            _=> panic!("not a number"),
+        }
 
 
+
+    }
+
+    fn get_boolean(&self) -> bool {
+        match self.token_type {
+            TokenType::FALSE  => false,
+            TokenType::TRUE=> true,
+            _ =>  panic!("not a boolean"),
+        }
+    }
 }
