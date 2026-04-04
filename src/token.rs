@@ -277,11 +277,11 @@ impl Token {
                         _ => panic!("Invalid comparison operator"),
                     }
                 } else {
-                    panic!("cant add {} and {}", self.to_string(), right.to_string());
+                    ValueType::Error{message: "Operands must be numbers.".to_string(), line: self.line}
                 }
             }
           
-            _ => ValueType::Error{message: "Operands must be two numbers or two strings.".to_string(), line: self.line},
+            _ => ValueType::Error{message: "Operands must be numbers.".to_string(), line: self.line},
         }
     }
     pub fn is_factor(&self) -> bool {
