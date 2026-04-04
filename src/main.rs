@@ -93,7 +93,9 @@ fn main() {
                         ValueType::Error { .. } => {
                             eprintln!("{}", res.to_string());
 
+
                             exit_code = 70;
+                            break;
                         },
                      
 
