@@ -79,7 +79,7 @@ fn main() {
             let expressions: Vec<_> = scanner
                 .tokens
                 .split(|t| t.token_type == token::TokenType::SEMICOLON)
-                .map(|tokens| tokens.to_vec())
+                .map(|tokens: &[token::Token]| tokens.to_vec())
                 .collect();
             for exp in expressions {
                 let exp = ExpressionTree::new(&exp).parse();
@@ -95,9 +95,9 @@ fn main() {
 
                             exit_code = 70;
                         },
-                        ValueType::Void => (),
+                     
 
-                        _ => println!("{}", res.to_string()),
+                        _ => (),
                     }
                 }
             }
