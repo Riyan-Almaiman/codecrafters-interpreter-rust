@@ -1,1 +1,1 @@
-print false;
+print 12 + 24;

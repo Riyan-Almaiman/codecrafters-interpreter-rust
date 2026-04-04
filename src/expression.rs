@@ -138,8 +138,7 @@ impl<'a> ExpressionTree<'a> {
     }
     pub fn parse(mut self) -> Self {
         
-        let (exp, err) = self.command();
-
+        let (exp, err) = self.expression();
         if let Some(exp) = exp {
             if let Some(token) = self.tokens.next() {
                 if matches!(token.1.token_type, TokenType::EOF) {
@@ -160,7 +159,7 @@ impl<'a> ExpressionTree<'a> {
         self
     }
     pub fn expression(&mut self) -> (Option<Expression>, Option<ParseError>) {
-        self.equality()
+        self.command()
     }
     pub fn collect_group(&mut self) -> (Option<Expression>, Option<ParseError>) {
         let mut tokens: Vec<Token> = Vec::new();
@@ -226,6 +225,7 @@ impl<'a> ExpressionTree<'a> {
                     None,
                 );
             } else {
+
                 return (
                     None,
                     Some(ParseError {
@@ -381,9 +381,13 @@ impl<'a> ExpressionTree<'a> {
         expr
     }
     pub fn command(&mut self) -> (Option<Expression>, Option<ParseError>) {
-        while !self.is_empty() && self.peek().is_command() {
+
+
+        if !self.is_empty() && self.peek().is_command() {
+
             let command = self.get_next();
-            let right: (Option<Expression>, Option<ParseError>) = self.equality();
+                let right: (Option<Expression>, Option<ParseError>) = self.equality();
+
             if right.0.is_some() {
              return  (
 
@@ -395,15 +399,17 @@ impl<'a> ExpressionTree<'a> {
                     ),
                     None,
                 )
-            } else if right.1.is_some() {
+            } 
+            else if right.1.is_some() {
                 return right
             }else {
                        return (None, Some(ParseError{message: "Syntax Error".to_string(), token: Some(command) }))
 
             }
+        } else {
+                self.equality()
         }
-        panic!("panic at command tree")
-
+       
     }
     pub fn peek(&mut self) -> Token {
         if let Some((i, token)) = self.tokens.peek() {

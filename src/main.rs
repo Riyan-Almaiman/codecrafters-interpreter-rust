@@ -26,7 +26,7 @@ fn main() {
         String::new()
     });
 
-    let scanner = Scanner::new(&file_contents).scan();
+    let mut scanner = Scanner::new(&file_contents).scan();
     if &scanner.tokens.len() < &1 {
         std::process::exit(65);
     }
@@ -75,6 +75,7 @@ fn main() {
             }
         }
         "run" => {
+            let eof = scanner.tokens.pop();
             let expressions: Vec<_> = scanner
                 .tokens
                 .split(|t| t.token_type == token::TokenType::SEMICOLON)
