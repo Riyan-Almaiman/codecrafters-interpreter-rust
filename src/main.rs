@@ -60,10 +60,14 @@ fn main() {
             if let Some(expression) = expression_tree.expression {
                             let eval = expression.evaluate();
                 match eval {
-                    evaluator::ValueType::Error { .. } => {exit_code = 70;}
-                    _ => ()
+                    evaluator::ValueType::Error { .. } => {
+                                        eprintln!("{}", eval.to_string())
+
+                        exit_code = 70;
+                    }
+                    _ => println!("{}", eval.to_string())
+
                 }
-                println!("{}", eval.to_string())
             } else if let Some(err) = expression_tree.parse_error {
                 exit_code = 65;
 
