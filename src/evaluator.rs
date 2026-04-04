@@ -1,6 +1,6 @@
-use std::ops::Add;
-use crate::expression::{Expression, BinaryExpression};
+use crate::expression::Expression;
 use crate::token::NumberType;
+use std::ops::Add;
 
 #[derive(PartialEq, PartialOrd)]
 pub enum ValueType {
@@ -16,7 +16,7 @@ impl ValueType {
             ValueType::Boolean(b) => *b,
             ValueType::Nil => false,
             ValueType::Expression(_) => panic!("tried to parse expression as bool"),
-            _=> true
+            _ => true,
         }
     }
     pub fn to_string(&self) -> String {
@@ -29,25 +29,23 @@ impl ValueType {
         }
     }
     pub fn add(&self, other: &ValueType) -> ValueType {
-         match self {
-             ValueType::Number(left) => {
-                    if let ValueType::Number(right) = other {
-                          ValueType::Number(left.clone().add(right.clone()))
-                    }else {
-                        panic!("cant add {} and {}", self.to_string(), other.to_string());
-                    }
-             }
-             ValueType::String(s) => {
-                 if let ValueType::String(right) = other {
-                     ValueType::String(s.clone().add(&right))
-                 }
-                 else {
-                     panic!("cant add {} and {}", self.to_string(), other.to_string());
-                 }
-             }
-             _ =>                     panic!("cant add {} and {}", self.to_string(), other.to_string())
-             
-         }
+        match self {
+            ValueType::Number(left) => {
+                if let ValueType::Number(right) = other {
+                    ValueType::Number(left.clone().add(right.clone()))
+                } else {
+                    panic!("cant add {} and {}", self.to_string(), other.to_string());
+                }
+            }
+            ValueType::String(s) => {
+                if let ValueType::String(right) = other {
+                    ValueType::String(s.clone().add(&right))
+                } else {
+                    panic!("cant add {} and {}", self.to_string(), other.to_string());
+                }
+            }
+            _ => panic!("cant add {} and {}", self.to_string(), other.to_string()),
+        }
     }
 }
 
@@ -85,6 +83,4 @@ impl Expression {
             Expression::Primary { expression } => expression.use_primary(),
         }
     }
-
-
 }

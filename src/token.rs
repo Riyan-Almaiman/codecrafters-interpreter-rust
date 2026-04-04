@@ -337,7 +337,19 @@ impl Token {
 
                         }
             },
-            _=> panic!("not a number"),
+            (ValueType::String(first), ValueType::String(second)) => {
+                match self.token_type {
+                    TokenType::PLUS => {
+                        ValueType::String(first.add(&second))
+                    },
+                    TokenType::MINUS => {
+                        panic!("cant subtract {} and {}", first.to_string(), second.to_string());
+                    }
+                    _ =>  panic!("not term"),
+
+                }
+            },
+                _=> panic!("not a number"),
         }
 
 
