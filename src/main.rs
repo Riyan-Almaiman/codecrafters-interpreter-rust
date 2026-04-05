@@ -1,7 +1,6 @@
 #![allow(unused_variables)]
 use std::env;
 use std::fs;
-use std::os::windows::process;
 
 use crate::evaluator::ValueType;
 use crate::expression::ExpressionTree;
@@ -110,6 +109,7 @@ fn main() {
                     _ => ()
                 }
             }
+
         }
         _ => {
             eprintln!("Unknown command: {}", command);
