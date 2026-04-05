@@ -43,7 +43,14 @@ impl Expression {
                 ValueType::Number(n) => {
                     match n {
                         token::NumberType::Int(i) => format!("{}.0", i),
-                        token::NumberType::Float(f) => f.to_string(),
+                        token::NumberType::Float(f) => {
+                            let s = f.to_string();
+                            if s.contains('.') {
+                                s
+                            } else {
+                                format!("{}.0", s)
+                            }
+                        },
                     }
                 },
                 ValueType::String(s) => s.clone(),
