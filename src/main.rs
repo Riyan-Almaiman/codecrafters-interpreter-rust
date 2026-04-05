@@ -2,16 +2,16 @@
 use std::env;
 use std::fs;
 
-use crate::evaluator::ValueType;
 use crate::expression::ExpressionTree;
 use crate::program::Program;
 use crate::scanner::Scanner;
+mod environment;
 mod evaluator;
 mod expression;
+mod function;
 mod program;
 mod scanner;
 mod token;
-mod function;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
@@ -22,8 +22,8 @@ fn main() {
     let command = &args[1];
     let filename = &args[2];
     let exit_code = 0;
-    let file_contents = fs::read_to_string(filename).unwrap_or_else(|_| {
-        eprintln!("Failed to read file {}", filename);
+    let file_contents = fs::read_to_string(filename).unwrap_or_else(|e| {
+        eprintln!("Failed to read file {}", e);
         String::new()
     });
 
@@ -69,23 +69,24 @@ fn main() {
         "evaluate" => {
             let scanner = Scanner::new(&file_contents).scan();
 
-            if &scanner.tokens.len() < &1 {
+            if scanner.tokens.is_empty() {
                 std::process::exit(65);
             }
-            if scanner.errors.len() > 0 {
+            if !scanner.errors.is_empty() {
                 for e in scanner.errors {
                     eprintln!("{e}");
                 }
                 std::process::exit(65);
             }
+
             let mut tree = ExpressionTree::new(&scanner.tokens);
             let expression = tree.parse_expression();
 
             match expression {
                 Ok(expr) => {
                     let mut program = Program::new();
-                    let result = program.evaluate(&expr);
-                    match result {
+
+                    match expr.evaluate(&mut program) {
                         Ok(value) => println!("{}", value.to_string()),
                         Err(err) => {
                             eprintln!("{}", err.to_string());

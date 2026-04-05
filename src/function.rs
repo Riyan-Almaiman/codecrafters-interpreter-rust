@@ -1,36 +1,48 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{cell::RefCell, rc::Rc};
 
-use crate::{evaluator::{Callable, ValueType}, expression::Statement, program::{Program, Signal, Variables}};
+use crate::{environment::{EnvRef, Environment, Signal}, evaluator::{Callable, ValueType}, expression::Statement, program::Program};
 
 #[derive(Debug, Clone)]
 pub struct Function {
     pub name: String,
     pub params: Vec<String>,
     pub body: Vec<Statement>,
-    pub closure: Vec<Variables>, 
+    pub closure: EnvRef, 
 }
 
 impl Callable for Function {
-    fn arg_count(&self) -> usize {
-        self.params.len()
-    }
-fn name(&self) -> String { self.name.clone() }
+    fn arg_count(&self) -> usize { self.params.len() }
+    fn name(&self) -> String { self.name.clone() }
+
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType> {
-        let original_scopes = std::mem::replace(&mut program.scopes, self.closure.clone());
+    
+        let call_env = Rc::new(RefCell::new(Environment::new(
+            Some(Rc::clone(&self.closure)), 
+        )));
 
-        program.scopes.push(Variables { variables: HashMap::new() });
-
-        for (i, arg) in args.into_iter().enumerate() {
-            program.scopes.last_mut().unwrap().variables.insert(self.params[i].clone(), arg);
+        for (i, param_name) in self.params.iter().enumerate() {
+            call_env.borrow_mut().values.insert(param_name.clone(), args[i].clone());
         }
 
-        let result = match program.execute_block(&self.body) {
-            Ok(Signal::Return(value)) => Ok(value),
-            Ok(_) => Ok(ValueType::Nil),
-            Err(e) => Err(e),
-        };
+        let previous_env = Rc::clone(&program.current);
+        program.current = call_env;
 
-        program.scopes = original_scopes;
+        let mut result = Ok(ValueType::Nil); 
+        for stmt in &self.body { 
+            match program.execute(stmt) {
+                Ok(Signal::Return(val)) => {
+                    result = Ok(val);
+                    break;
+                }
+                Err(e) => {
+                    result = Err(e);
+                    break;
+                }
+                _ => {}
+            }
+        }
+
+        program.current = previous_env;
         result
     }
 }

@@ -1,3 +1,4 @@
+use crate::environment::{EnvRef, Signal};
 use crate::expression::Expression;
 use crate::function;
 use crate::program::Program;
@@ -13,11 +14,9 @@ pub enum ValueType {
     Void,
     Callable(std::sync::Arc<dyn Callable>),
 }
-pub trait Callable: Send + Sync + std::fmt::Debug {
+pub trait Callable:  std::fmt::Debug {
     fn call(
-        &self,
-        program: &mut Program,
-        arguments: Vec<ValueType>,
+      &self, program: &mut Program, args: Vec<ValueType>
     ) -> Result<ValueType, ValueType>;
     fn arg_count(&self) -> usize;
     fn name(&self) -> String;
@@ -68,19 +67,37 @@ impl ValueType {
     }
 }
 
-impl Program {
-    pub fn evaluate(&mut self, expression: &Expression) -> Result<ValueType, ValueType> {
-        match expression {
-            Expression::Call {
-                caller,
-                parent,
-                arguments,
-            } => {
-                let callee = self.evaluate(caller)?;
+impl Expression {
+    pub fn evaluate(&self, program: &mut Program) -> Result<ValueType, ValueType> {
+        match self {
+            Expression::Variable(token) => {
+                match program.current.borrow().get(&token.lexeme) {
+                    Some(val) => Ok(val),
+                    None => Err(ValueType::Error {
+                        line: token.line,
+                        message: format!("Undefined variable '{}'.", token.lexeme),
+                    }),
+                }
+            }
+
+            Expression::Assignment { name, value } => {
+                let val = value.evaluate(program)?;
+                if program.current.borrow_mut().assign(&name.lexeme, val.clone()) {
+                    Ok(val)
+                } else {
+                    Err(ValueType::Error {
+                        line: name.line,
+                        message: format!("Undefined variable '{}'.", name.lexeme),
+                    })
+                }
+            }
+
+            Expression::Call { caller, arguments, .. } => {
+                let callee = caller.evaluate(program)?;
 
                 let mut args = Vec::new();
                 for arg in arguments {
-                    args.push(self.evaluate(arg)?);
+                    args.push(arg.evaluate(program)?);
                 }
 
                 if let ValueType::Callable(function) = callee {
@@ -91,17 +108,15 @@ impl Program {
                             args.len()
                         )));
                     }
-                    function.call(self, args)
+                    function.call(program, args)
                 } else {
-                    Err(ValueType::String(
-                        "Can only call functions and classes.".to_string(),
-                    ))
+                    Err(ValueType::String("Can only call functions.".to_string()))
                 }
             }
-            Expression::Binary(binary) => {
-                let left = self.evaluate(&binary.left)?;
-                let right = self.evaluate(&binary.right)?;
 
+            Expression::Binary(binary) => {
+                let left = binary.left.evaluate(program)?;
+                let right = binary.right.evaluate(program)?;
                 let op = &binary.operator;
 
                 let result = if op.is_equality() {
@@ -119,71 +134,27 @@ impl Program {
                     }
                 };
 
-                if result.is_error() {
-                    Err(result)
+                if result.is_error() { Err(result) } else { Ok(result) }
+            }
+
+            Expression::Logical { left, operator, right } => {
+                let left_val = left.evaluate(program)?;
+                if operator.token_type == TokenType::OR {
+                    if left_val.get_bool() { return Ok(left_val); }
                 } else {
-                    Ok(result)
+                    if !left_val.get_bool() { return Ok(left_val); }
                 }
+                right.evaluate(program)
             }
 
             Expression::Unary { operator, right } => {
-                let operand = self.evaluate(right)?;
+                let operand = right.evaluate(program)?;
                 let result = operator.use_unary(operand);
-                if result.is_error() {
-                    Err(result)
-                } else {
-                    Ok(result)
-                }
+                if result.is_error() { Err(result) } else { Ok(result) }
             }
 
             Expression::Literal(value) => Ok(value.clone()),
-
-            Expression::Grouping(expr) => self.evaluate(expr),
-
-            Expression::Variable(token) => {
-                for scope in self.scopes.iter().rev() {
-                    if let Some(val) = scope.variables.get(&token.lexeme) {
-                        return Ok(val.clone());
-                    }
-                }
-                Err(ValueType::Error {
-                    line: token.line,
-                    message: format!("Undefined variable '{}'.", token.lexeme),
-                })
-            }
-
-            Expression::Assignment { name, value } => {
-                let val = self.evaluate(value)?;
-                for scope in self.scopes.iter_mut().rev() {
-                    if scope.variables.contains_key(&name.lexeme) {
-                        scope.variables.insert(name.lexeme.clone(), val.clone());
-                        return Ok(val);
-                    }
-                }
-                Err(ValueType::Error {
-                    line: name.line,
-                    message: format!("Undefined variable '{}'.", name.lexeme),
-                })
-            }
-            Expression::Logical {
-                left,
-                operator,
-                right,
-            } => {
-                let left_val = self.evaluate(left)?;
-
-                if operator.token_type == TokenType::OR {
-                    if left_val.get_bool() {
-                        return Ok(left_val);
-                    }
-                } else {
-                    if !left_val.get_bool() {
-                        return Ok(left_val);
-                    }
-                }
-
-                self.evaluate(right)
-            }
+            Expression::Grouping(expr) => expr.evaluate(program),
         }
     }
 }

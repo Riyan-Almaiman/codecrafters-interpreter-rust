@@ -1,8 +1,8 @@
-fun count(n) {
-  while (true) {
-    if (n == 3) return "three";
-    print n;
-    n = n + 1;
-  }
+fun fib(n) {
+  if (n < 2) return n;
+  return fib(n - 2) + fib(n - 1);
 }
-print count(1);
+
+var start = clock();
+print fib(10) == 55;
+print (clock() - start) < 5; // 5 seconds
