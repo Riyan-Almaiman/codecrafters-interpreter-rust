@@ -20,12 +20,13 @@ impl Program {
   pub fn execute(&mut self, statement: &Statement) {
     match statement {
         Statement::Block(statements) => {
+                                self.scopes.push(Variables { variables: HashMap::new() });
+
                 for stmt in statements {
-                    self.scopes.push(Variables { variables: HashMap::new() });
                     self.execute(stmt);
-                    self.scopes.pop();
 
                 }
+                self.scopes.pop();
             }
         Statement::Expression(expr) => {
             let res = self.evaluate(expr);
