@@ -62,11 +62,7 @@ fn main() {
             }
             match expressions {
                 Ok(expr) => {
-                       
-                           
-                                println!("{}", expr.format_expression());
-                            
-                          
+                    println!("{}", expr.format_expression());
                 }
                 Err(err) => {
                     eprintln!("{}", err.format());
@@ -120,10 +116,13 @@ fn main() {
                 }
                 _ => (),
             }
-            let expressions = expressions.unwrap();
+            let statements = expressions.unwrap();
 
-            for expression in expressions {
-                program.execute(&expression);
+            for stmt in statements {
+                if let Err(e) = program.execute(&stmt) {
+                    eprintln!("{}", e.to_string());
+                    std::process::exit(70);
+                }
             }
         }
         _ => {
