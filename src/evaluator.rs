@@ -67,13 +67,9 @@ impl ValueType {
 }
 
 impl Program {
-    pub fn evaluate(&self, expression: &Expression) -> ValueType {
-        let res = self.inner_eval(expression);
+ 
 
-        res
-    }
-
-    pub fn inner_eval(&self, expression: &Expression) -> ValueType {
+    pub fn evaluate(&mut self, expression: &Expression) -> ValueType {
         match expression {
             Expression::Equality { expression } => {
                 self.eval_binary(expression, |op, l, r| op.use_equality(l, r))
@@ -89,17 +85,17 @@ impl Program {
             }
 
             Expression::Unary { unary, expression } => {
-                let operand = self.inner_eval(expression);
+                let operand = self.evaluate(expression);
                 if operand.is_error() {
                     return operand;
                 }
                 unary.use_unary(operand)
             }
 
-            Expression::Group { expression } => self.inner_eval(expression),
+            Expression::Group { expression } => self.evaluate(expression),
             Expression::Primary { expression } => expression.use_primary(),
             Expression::Command { command_token, expression } => {
-                        let exp = self.inner_eval(expression);
+                        let exp = self.evaluate(expression);
                         if exp.is_error(){
                             return exp
                         }
@@ -109,7 +105,7 @@ impl Program {
             },
             Expression::Var { variable, value } => {
                 if let Some(value) = value {
-                    let evaluated_value: ValueType = self.inner_eval(value);
+                    let evaluated_value: ValueType = self.evaluate(value);
                     if evaluated_value.is_error() {
                         return evaluated_value;
                     }
@@ -130,18 +126,28 @@ impl Program {
             }
         }
     }}
-    pub fn eval_binary<F>(&self, expression: &BinaryExpression, f: F) -> ValueType
+    pub fn eval_binary<F>(&mut self, expression: &BinaryExpression, f: F) -> ValueType
     where
         F: Fn(&Token, ValueType, ValueType) -> ValueType,
     {
-        let left = self.inner_eval(&expression.left);
-        let right = self.inner_eval(&expression.right);
+        let left = self.evaluate(&expression.left);
+        let right = self.evaluate(&expression.right);
         if left.is_error() {
             return left
         }
         if right.is_error() {
             return right
         }
-        f(&expression.operator, left, right)
+       let res = f(&expression.operator, left, right);
+      match &res {
+            ValueType::Variable { name, value, line } => {
+               
+                    self.variables.insert(name.clone(), *value.clone());
+               
+            }
+            _ => (),
+        }
+       res
+
     }
 }
