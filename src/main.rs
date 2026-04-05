@@ -87,9 +87,7 @@ fn main() {
                 std::process::exit(65); 
             }
             let expressions = ExpressionTree::new(&scanner.tokens).parse();
-            if expressions.is_err() {
-                std::process::exit(65);
-            }
+       
             match expressions {
                 Err(err) => {
                     eprintln!("{}", err.format());
