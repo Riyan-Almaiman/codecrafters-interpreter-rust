@@ -72,15 +72,16 @@ pub fn evaluate(&mut self, expression: &Expression) -> ValueType {
         Expression::Grouping(expr) => self.evaluate(expr),
 
         Expression::Variable(token) => {
-            let current_scope = self.scopes.last_mut().unwrap();
-            match current_scope.variables.get(&token.lexeme) {
-                Some(val) => val.clone(),
-                None => ValueType::Error { 
+            for scope in self.scopes.iter().rev() {
+                if let Some(value) = scope.variables.get(&token.lexeme) {
+                    return value.clone();
+                }
+            }
+           ValueType::Error { 
                     line: token.line, 
                     message: format!("Undefined variable '{}'.", token.lexeme) 
-                },
+                }
             }
-        }
 
         Expression::Assignment { name, value } => {
             let val = self.evaluate(value);
