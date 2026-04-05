@@ -90,6 +90,12 @@ fn main() {
             }
         }
         "run" => {
+            if scanner.errors.len() > 0 {
+                for e in scanner.errors {
+                    eprintln!("{e}");
+                }
+                std::process::exit(65); 
+            }
                let expressions = ExpressionTree::new(&scanner.tokens).parse();
             if expressions.is_err() {
                 std::process::exit(65);
