@@ -17,6 +17,10 @@ pub enum Statement {
         name:  Token,
         initializer: Option<Expression>,
     },
+    Return {
+        keyword: Token,
+        value: Option<Expression>,
+    },
     Block(Vec<Statement>),
     If {
         condition: Expression,
@@ -199,8 +203,12 @@ impl<'a> ExpressionTree<'a> {
     }
 
     fn declaration(&mut self) -> Result<Statement, ParseError> {
-        if self.match_token(TokenType::FUN) { 
+        
+     if self.match_token(TokenType::FUN) { 
         return self.function("function"); 
+    }
+    if self.match_token(TokenType::RETURN) {
+        return self.return_statement();
     }
         if self.match_token(TokenType::VAR) {
             self.var_declaration()
@@ -218,6 +226,17 @@ impl<'a> ExpressionTree<'a> {
             self.expression_statement()
         }
     }
+    fn return_statement(&mut self) -> Result<Statement, ParseError> {
+    let keyword = self.previous.clone().unwrap();
+    let mut value = None;
+
+    if !self.check(TokenType::SEMICOLON) {
+        value = Some(self.expression()?);
+    }
+
+    self.consume(TokenType::SEMICOLON, "Expect ';' after return value.")?;
+    Ok(Statement::Return { keyword, value })
+}
     fn function(&mut self, kind: &str) -> Result<Statement, ParseError> {
         let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
 

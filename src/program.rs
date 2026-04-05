@@ -52,6 +52,14 @@ impl Program {
     }
     pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
         match statement {
+            Statement::Return { value, .. } => {
+            let return_val = if let Some(expr) = value {
+                self.evaluate(expr)?
+            } else {
+                ValueType::Nil
+            };
+            Ok(Signal::Return(return_val))
+        }
             Statement::Function { name, params, body } => {
                 let function = Function {
                     name: name.lexeme.clone(),
@@ -112,6 +120,7 @@ impl Program {
                     match signal {
                         Signal::Break => break,
                         Signal::Continue => continue,
+                        Signal::Return(_) => return Ok(signal),
                         _ => {}
                     }
                 }

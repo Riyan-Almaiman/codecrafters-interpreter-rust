@@ -1,2 +1,8 @@
-fun foo() {} 
-print foo;
+fun count(n) {
+  while (true) {
+    if (n == 3) return "three";
+    print n;
+    n = n + 1;
+  }
+}
+print count(1);

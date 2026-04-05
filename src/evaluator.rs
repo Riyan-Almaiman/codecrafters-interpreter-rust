@@ -20,7 +20,8 @@ pub trait Callable: Send + Sync + std::fmt::Debug {
         arguments: Vec<ValueType>,
     ) -> Result<ValueType, ValueType>;
     fn arg_count(&self) -> usize;
-fn name(&self) -> String;}
+    fn name(&self) -> String;
+}
 impl PartialEq for ValueType {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
@@ -59,7 +60,7 @@ impl ValueType {
             ValueType::Error { line, message } => {
                 format!("{}\n[line {}]", message, line)
             }
-            ValueType::Callable(function)=> {
+            ValueType::Callable(function) => {
                 format!("<fn {}>", function.name())
             }
             _ => panic!("cannot convert to string"),
@@ -81,7 +82,7 @@ impl Program {
                 for arg in arguments {
                     args.push(self.evaluate(arg)?);
                 }
-                    
+
                 if let ValueType::Callable(function) = callee {
                     if args.len() != function.arg_count() {
                         return Err(ValueType::String(format!(
