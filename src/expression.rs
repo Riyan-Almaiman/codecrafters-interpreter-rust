@@ -193,7 +193,7 @@ impl<'a> ExpressionTree<'a> {
             } 
             
             if next.is_primary() {
-                    return Ok(Expression::Literal(next.use_primary()));         
+                    return Ok(Expression::Literal(next.get_value_type_literal()));         
                    } 
             
             if next.token_type == TokenType::IDENTIFIER {

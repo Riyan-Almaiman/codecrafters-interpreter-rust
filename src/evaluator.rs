@@ -29,7 +29,12 @@ impl ValueType {
     }
     pub fn to_string(&self) -> String {
         match self {
-            ValueType::Number(n) => n.to_string(),
+            ValueType::Number(n) => {
+                match n {
+                    NumberType::Int(i) => format!("{}.0", i),
+                    NumberType::Float(f) => f.to_string(),
+                }
+            }
             ValueType::String(s) => s.clone(),
             ValueType::Boolean(b) => b.to_string(),
             ValueType::Nil => "nil".to_string(),

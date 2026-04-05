@@ -138,6 +138,16 @@ impl Token {
             _ => panic!("not a number"),
         }
     }
+    pub fn get_value_type_literal(&self) -> ValueType {
+        match &self.token_type {
+            TokenType::NUMBER(num) => ValueType::Number(num.clone()),
+            TokenType::STRING => ValueType::String(self.literal.clone()),
+            TokenType::TRUE => ValueType::Boolean(true),
+            TokenType::FALSE => ValueType::Boolean(false),
+            TokenType::NIL => ValueType::Nil,
+            _ => panic!("not a literal type"),
+        }
+    }
 
     pub fn match_identifier(s: &str) -> TokenType {
         match s {
