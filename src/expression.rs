@@ -141,7 +141,7 @@ impl<'a> ExpressionTree<'a> {
         while !self.is_empty() && self.peek().token_type != TokenType::EOF {
             let exp = self.declaration()?;
 
-                self.expressions.push(exp);
+            self.expressions.push(exp);
 
             if !self.is_empty() && self.peek().token_type == TokenType::SEMICOLON {
                 self.get_next();
@@ -222,23 +222,23 @@ impl<'a> ExpressionTree<'a> {
         }
         self.primary()
     }
-pub fn factor(&mut self) -> Result<Expression, ParseError> {
-    let mut expr = self.unary()?;
+    pub fn factor(&mut self) -> Result<Expression, ParseError> {
+        let mut expr = self.unary()?;
 
-    while !self.is_empty() && self.peek().is_factor() {
-        let operator = self.get_next();
-        let right = self.unary()?;
+        while !self.is_empty() && self.peek().is_factor() {
+            let operator = self.get_next();
+            let right = self.unary()?;
 
-        expr = Expression::Factor {
-            expression: BinaryExpression {
-                left: Box::new(expr),
-                operator,
-                right: Box::new(right),
-            },
-        };
+            expr = Expression::Factor {
+                expression: BinaryExpression {
+                    left: Box::new(expr),
+                    operator,
+                    right: Box::new(right),
+                },
+            };
+        }
+        Ok(expr)
     }
-    Ok(expr)
-}
 
     pub fn term(&mut self) -> Result<Expression, ParseError> {
         let mut expr = self.factor()?;
@@ -260,8 +260,6 @@ pub fn factor(&mut self) -> Result<Expression, ParseError> {
         Ok(expr)
     }
 
-                 
-
     pub fn comparison(&mut self) -> Result<Expression, ParseError> {
         let mut expr = self.term()?;
 
@@ -279,53 +277,46 @@ pub fn factor(&mut self) -> Result<Expression, ParseError> {
 
         Ok(expr)
     }
-            
-pub fn var(&mut self) -> Result<Expression, ParseError> {
-    let var_token = self.get_next(); 
 
-    if !self.is_empty() && self.peek().token_type == TokenType::IDENTIFIER {
-        let identifier_token = self.get_next();
-        
-        if !self.is_empty() && self.peek().token_type == TokenType::EQUAL {
-            self.get_next(); 
-            let value = self.comparison();
-            let value = match value {
-                Ok(v) => Some(v),
-                Err(err) => None,
+    pub fn var(&mut self) -> Result<Expression, ParseError> {
+        let var_token = self.get_next();
+
+        let identifier_token =
+            if !self.is_empty() && self.peek().token_type == TokenType::IDENTIFIER {
+                self.get_next()
+            } else {
+                return Err(ParseError {
+                    message: "Expect variable name.".to_string(),
+                    token: Some(var_token),
+                });
             };
-            return Ok(Expression::Var {
-                variable: identifier_token,
-                value: value.map(Box::new),
-            });
-        } else {
-            return Err(ParseError {
-                message: "Expect '=' after variable name.".to_string(),
-                token: Some(self.peek()),
-            });
-        }
-    } 
 
-    Err(ParseError {
-        message: "Expect variable name.".to_string(),
-        token: Some(var_token),
-    })
-}
+        let value = if !self.is_empty() && self.peek().token_type == TokenType::EQUAL {
+            self.get_next();
+            let value = self.comparison()?;
+            Some(value)
+        } else {
+            None
+        };
+
+        return Ok(Expression::Var {
+            variable: identifier_token,
+            value: value.map(Box::new),
+        });
+    }
+
     pub fn equality(&mut self) -> Result<Expression, ParseError> {
         let mut expr = self.comparison()?;
         while !self.is_empty() && self.peek().is_equality() {
             let operator = self.get_next();
             let right = self.comparison()?;
-                expr = 
-                       Expression::Equality {
-                        expression: BinaryExpression {
-                            left: Box::new(expr),
-                            operator,
-                            right: Box::new(right),
-                        },
-                    };
-                   
-                
-            
+            expr = Expression::Equality {
+                expression: BinaryExpression {
+                    left: Box::new(expr),
+                    operator,
+                    right: Box::new(right),
+                },
+            };
         }
 
         Ok(expr)
@@ -334,11 +325,10 @@ pub fn var(&mut self) -> Result<Expression, ParseError> {
         let command = self.get_next();
         let right = self.equality()?;
 
-            return Ok(Expression::Command {
-                expression: Box::new(right),
-                command_token: command,
-            });
-        
+        return Ok(Expression::Command {
+            expression: Box::new(right),
+            command_token: command,
+        });
     }
     pub fn peek(&mut self) -> Token {
         if let Some((i, token)) = self.tokens.peek() {
