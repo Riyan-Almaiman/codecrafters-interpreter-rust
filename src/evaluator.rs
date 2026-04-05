@@ -42,65 +42,83 @@ impl ValueType {
 }
 
 impl Program {
-pub fn evaluate(&mut self, expression: &Expression) -> ValueType {
-    match expression {
-        Expression::Binary(binary) => {
-            let left = self.evaluate(&binary.left);
-            if left.is_error() { return left; }
-            
-            let right = self.evaluate(&binary.right);
-            if right.is_error() { return right; }
-
-            let op = &binary.operator;
-
-            if op.is_equality() { return op.use_equality(left, right); }
-            if op.is_comparison() { return op.use_comparison(left, right); }
-            if op.is_term() { return op.use_term(left, right); }
-            if op.is_factor() { return op.use_factor(left, right); }
-            
-            ValueType::Error { line: op.line, message: "Unknown binary operator".into() }
-        }
-
-        Expression::Unary { operator, right } => {
-            let operand = self.evaluate(right);
-            if operand.is_error() { return operand; }
-            operator.use_unary(operand)
-        }
-
-        Expression::Literal(value) => value.clone(),
-
-        Expression::Grouping(expr) => self.evaluate(expr),
-
-        Expression::Variable(token) => {
-            for scope in self.scopes.iter().rev() {
-                if let Some(value) = scope.variables.get(&token.lexeme) {
-                    return value.clone();
+    pub fn evaluate(&mut self, expression: &Expression) -> ValueType {
+        match expression {
+            Expression::Binary(binary) => {
+                let left = self.evaluate(&binary.left);
+                if left.is_error() {
+                    return left;
                 }
-            }
-           ValueType::Error { 
-                    line: token.line, 
-                    message: format!("Undefined variable '{}'.", token.lexeme) 
+
+                let right = self.evaluate(&binary.right);
+                if right.is_error() {
+                    return right;
+                }
+
+                let op = &binary.operator;
+
+                if op.is_equality() {
+                    return op.use_equality(left, right);
+                }
+                if op.is_comparison() {
+                    return op.use_comparison(left, right);
+                }
+                if op.is_term() {
+                    return op.use_term(left, right);
+                }
+                if op.is_factor() {
+                    return op.use_factor(left, right);
+                }
+
+                ValueType::Error {
+                    line: op.line,
+                    message: "Unknown binary operator".into(),
                 }
             }
 
-        Expression::Assignment { name, value } => {
-            let val = self.evaluate(value);
-            if val.is_error() { return val; }
-            
-            let current_scope = self.scopes.last_mut().unwrap();
-            if current_scope.variables.contains_key(&name.lexeme) {
-                current_scope.variables.insert(name.lexeme.clone(), val.clone());
-                val
-            } else {
-                ValueType::Error { 
-                    line: name.line, 
-                    message: format!("Undefined variable '{}'.", name.lexeme) 
+            Expression::Unary { operator, right } => {
+                let operand = self.evaluate(right);
+                if operand.is_error() {
+                    return operand;
+                }
+                operator.use_unary(operand)
+            }
+
+            Expression::Literal(value) => value.clone(),
+
+            Expression::Grouping(expr) => self.evaluate(expr),
+
+            Expression::Variable(token) => {
+                for scope in self.scopes.iter().rev() {
+                    if let Some(val) = scope.variables.get(&token.lexeme) {
+                        return val.clone();
+                    }
+                }
+
+                ValueType::Error {
+                    line: token.line,
+                    message: format!("Undefined variable '{}'.", token.lexeme),
+                }
+            }
+
+            Expression::Assignment { name, value } => {
+                let val = self.evaluate(value);
+                if val.is_error() {
+                    return val;
+                }
+
+                for scope in self.scopes.iter_mut().rev() {
+                    if scope.variables.contains_key(&name.lexeme) {
+                        scope.variables.insert(name.lexeme.clone(), val.clone());
+                        return val;
+                    }
+                }
+
+                ValueType::Error {
+                    line: name.line,
+                    message: format!("Undefined variable '{}'.", name.lexeme),
                 }
             }
         }
     }
-}
-
-   
-  
 }
