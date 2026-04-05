@@ -39,7 +39,18 @@ impl Expression {
             Expression::Unary { operator, right } => {
                 format!("({} {})", operator.lexeme, right.format_expression())
             }
-            Expression::Literal(value) => value.to_string(),
+            Expression::Literal(value) => match value {
+                ValueType::Number(n) => {
+                    match n {
+                        token::NumberType::Int(i) => format!("{}.0", i),
+                        token::NumberType::Float(f) => f.to_string(),
+                    }
+                },
+                ValueType::String(s) => s.clone(),
+                ValueType::Boolean(b) => b.to_string(),
+                ValueType::Nil => "nil".to_string(),
+                _ => panic!("cannot convert to string"),
+            },
             Expression::Grouping(expression) => {
                 format!("(group {})", expression.format_expression())
             }
