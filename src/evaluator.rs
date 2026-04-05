@@ -72,7 +72,8 @@ pub fn evaluate(&mut self, expression: &Expression) -> ValueType {
         Expression::Grouping(expr) => self.evaluate(expr),
 
         Expression::Variable(token) => {
-            match self.variables.get(&token.lexeme) {
+            let current_scope = self.scopes.last_mut().unwrap();
+            match current_scope.variables.get(&token.lexeme) {
                 Some(val) => val.clone(),
                 None => ValueType::Error { 
                     line: token.line, 
@@ -85,8 +86,9 @@ pub fn evaluate(&mut self, expression: &Expression) -> ValueType {
             let val = self.evaluate(value);
             if val.is_error() { return val; }
             
-            if self.variables.contains_key(&name.lexeme) {
-                self.variables.insert(name.lexeme.clone(), val.clone());
+            let current_scope = self.scopes.last_mut().unwrap();
+            if current_scope.variables.contains_key(&name.lexeme) {
+                current_scope.variables.insert(name.lexeme.clone(), val.clone());
                 val
             } else {
                 ValueType::Error { 

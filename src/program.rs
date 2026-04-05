@@ -2,22 +2,29 @@ use std::collections::HashMap;
 
 use crate::{evaluator::ValueType, expression::{Expression, ExpressionTree, Statement}};
 
-
+pub struct Variables {
+    pub variables: HashMap<String, ValueType>,
+}
 pub struct Program {
-    pub variables: HashMap<String,  ValueType>,
+    pub scopes: Vec<Variables>,
 }
 pub const NULL: ValueType = ValueType::Nil;
 impl Program {
     pub fn new() -> Self {
         Self {
-            variables: HashMap::new(),
+            scopes: vec![Variables {
+                variables: HashMap::new(),
+            }],
         }
     }
   pub fn execute(&mut self, statement: &Statement) {
     match statement {
         Statement::Block(statements) => {
                 for stmt in statements {
+                    self.scopes.push(Variables { variables: HashMap::new() });
                     self.execute(stmt);
+                    self.scopes.pop();
+
                 }
             }
         Statement::Expression(expr) => {
@@ -47,7 +54,7 @@ impl Program {
                 std::process::exit(70);
             }
             
-            self.variables.insert(name.lexeme.clone(), value);
+            self.scopes.last_mut().unwrap().variables.insert(name.lexeme.clone(), value);
         }
     }
 }
