@@ -26,6 +26,7 @@ impl Callable for Clock {
     fn arg_count(&self) -> usize {
         0
     }
+    fn name(&self) -> String { "native function".to_string() }
     fn call(&self, _program: &mut Program, _args: Vec<ValueType>) -> Result<ValueType, ValueType> {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

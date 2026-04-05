@@ -1,4 +1,5 @@
 use crate::expression::Expression;
+use crate::function;
 use crate::program::Program;
 use crate::token::{NumberType, TokenType};
 
@@ -19,7 +20,7 @@ pub trait Callable: Send + Sync + std::fmt::Debug {
         arguments: Vec<ValueType>,
     ) -> Result<ValueType, ValueType>;
     fn arg_count(&self) -> usize;
-}
+fn name(&self) -> String;}
 impl PartialEq for ValueType {
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
@@ -57,6 +58,9 @@ impl ValueType {
             ValueType::Nil => "nil".to_string(),
             ValueType::Error { line, message } => {
                 format!("{}\n[line {}]", message, line)
+            }
+            ValueType::Callable(function)=> {
+                format!("<fn {}>", function.name())
             }
             _ => panic!("cannot convert to string"),
         }

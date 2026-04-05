@@ -4,11 +4,9 @@ use crate::{evaluator::{Callable, ValueType}, expression::Statement, program::{P
 
 #[derive(Debug, Clone)]
 pub struct Function {
-    // The name, params, and body from your Statement::Function
     pub name: String,
     pub params: Vec<String>,
     pub body: Vec<Statement>,
-    // This is crucial for closures: it stores the scopes available when the function was defined
     pub closure: Vec<Variables>, 
 }
 
@@ -16,7 +14,7 @@ impl Callable for Function {
     fn arg_count(&self) -> usize {
         self.params.len()
     }
-
+fn name(&self) -> String { self.name.clone() }
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType> {
         let original_scopes = std::mem::replace(&mut program.scopes, self.closure.clone());
 
