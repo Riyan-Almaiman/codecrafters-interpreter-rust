@@ -4,6 +4,7 @@ use std::fs;
 
 use crate::evaluator::ValueType;
 use crate::expression::ExpressionTree;
+use crate::program::Program;
 use crate::scanner::Scanner;
 mod commands;
 mod evaluator;
@@ -32,7 +33,7 @@ fn main() {
     if &scanner.tokens.len() < &1 {
         std::process::exit(65);
     }
-    let mut program = program::Program::new();
+    let mut program = Program::new();
     match command.as_str() {
         "tokenize" => {
         
@@ -63,7 +64,13 @@ fn main() {
             match expressions {
                 Ok(exprs) => {
                     for expr in exprs {
-                        println!("{}", expr.format_expression());
+                        match expr {
+                            expression::Statement::Expression(expression) => {
+                                  println!("{}", expression.format_expression());
+                            },
+                            _ => (),
+                        }
+                      
                     }
                 }
                 Err(err) => {
@@ -91,14 +98,8 @@ fn main() {
                 _ => (),
             }
             for expression in expressions.unwrap() {
-                let eval = program.run_expression(&expression);
-                match eval {
-                    evaluator::ValueType::Error { .. } => {
-                        eprintln!("{}", eval.to_string());
-                        std::process::exit(70);
-                    }
-                    _ => println!("{}", eval.to_string()),
-                }
+                program.execute(&expression);
+             
             }
         }
         "run" => {
@@ -123,14 +124,8 @@ fn main() {
 
             for expression in expressions {
 
-                let eval = program.run_expression(&expression);
-                match eval {
-                    evaluator::ValueType::Error { .. } => {
-                        eprintln!("{}", eval.to_string());
-                        std::process::exit(70);
-                    }
-                    _ => ()
-                }
+                program.execute(&expression);
+           
             }
 
         }

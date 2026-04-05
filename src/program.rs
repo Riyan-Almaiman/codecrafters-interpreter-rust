@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::{evaluator::ValueType, expression::{Expression, ExpressionTree}};
+use crate::{evaluator::ValueType, expression::{Expression, ExpressionTree, Statement}};
 
 
 pub struct Program {
@@ -13,13 +13,29 @@ impl Program {
             variables: HashMap::new(),
         }
     }
-    pub fn run_expression(&mut self, expression: &Expression) -> ValueType {
-       self.evaluate(expression)
-      
-    }
-
-    pub fn get_reference_value(&self, name: &String) -> Option<ValueType> {
-        self.variables.get(name).cloned()   
+    pub fn execute(&mut self, statement: &Statement) {
+        match statement {
+            Statement::Expression(expr) => {
+                self.evaluate(expr);
+            }
+            Statement::Print(expr) => {
+                let value = self.evaluate(expr);
+                println!("{}", value.to_string());
+            }
+            Statement::Var { name, initializer } => {
+                let value = if let Some(init) = initializer {
+                    self.evaluate(init)
+                } else {
+                    ValueType::Nil
+                };
+                
+                if !value.is_error() {
+                    self.variables.insert(name.lexeme.clone(), value);
+                } else {
+                    println!("{}", value.to_string());
+                }
+            }
+        }
     }
   
 }

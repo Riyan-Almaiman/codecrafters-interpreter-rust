@@ -1,4 +1,5 @@
-var hello = 28;
-var bar = 28;
-hello  = bar;
-print hello +bar;
+var hello;
+var bar;
+bar  = hello = 13+4*3;
+print bar;
+print hello;
