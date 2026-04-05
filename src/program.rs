@@ -13,34 +13,38 @@ impl Program {
             variables: HashMap::new(),
         }
     }
-    pub fn execute(&mut self, statement: &Statement) {
-        match statement {
-            Statement::Expression(expr) => {
-                let res =self.evaluate(expr);
-                if res.is_error() {
-                    eprintln!("{}", res.to_string());
-                    std::process::exit(70);
-                }
-            }
-            Statement::Print(expr) => {
-                let value = self.evaluate(expr);
-                println!("{}", value.to_string());
-            }
-            Statement::Var { name, initializer } => {
-                let value = if let Some(init) = initializer {
-                    self.evaluate(init)
-                } else {
-                    ValueType::Nil
-                };
-                
-                if !value.is_error() {
-                    self.variables.insert(name.lexeme.clone(), value);
-                } else {
-                    println!("{}", value.to_string());
-                }
+  pub fn execute(&mut self, statement: &Statement) {
+    match statement {
+        Statement::Expression(expr) => {
+            let res = self.evaluate(expr);
+            if res.is_error() {
+                eprintln!("{}", res.to_string());
+                std::process::exit(70); 
             }
         }
+        Statement::Print(expr) => {
+            let value = self.evaluate(expr);
+            if value.is_error() {
+                eprintln!("{}", value.to_string());
+                std::process::exit(70);
+            }
+            println!("{}", value.to_string());
+        }
+        Statement::Var { name, initializer } => {
+            let value = if let Some(init) = initializer {
+                self.evaluate(init)
+            } else {
+                ValueType::Nil
+            };
+
+            if value.is_error() {
+                eprintln!("{}", value.to_string());
+                std::process::exit(70);
+            }
+            
+            self.variables.insert(name.lexeme.clone(), value);
+        }
     }
-  
+}
 }
 
