@@ -235,7 +235,6 @@ impl Token {
         let op = match self.token_type {
             TokenType::BANG_EQUAL => &self.lexeme,
             TokenType::EQUAL_EQUAL => &self.lexeme,
-            TokenType::EQUAL => &self.lexeme,
 
             _ => return false,
 
@@ -244,25 +243,15 @@ impl Token {
         true
     }
     pub fn use_equality(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
-   
+        
         match self.token_type {
             TokenType::BANG_EQUAL => ValueType::Boolean(first_arg != second_arg),
             TokenType::EQUAL_EQUAL => ValueType::Boolean(first_arg == second_arg),
-            TokenType::EQUAL => {
-                    if !first_arg.is_variable() {
-                        return ValueType::Error{message: "Invalid variable assignment.".to_string(), line: self.line}
-                    }
-                    let value = if second_arg.is_variable() {
-                        second_arg.get_variable_value()
-                    } else {
-                        &second_arg
-                    };
-                  return ValueType::Variable{name: first_arg.get_variable_name().to_string(), value: Box::new(value.clone()), line: self.line}
-
-            },
+      
             _ => panic!("not a equality"),
         }
     }
+
     pub fn is_comparison(&self) -> bool {
         let op = match self.token_type {
             TokenType::GREATER => &self.lexeme,
@@ -335,16 +324,7 @@ impl Token {
         true
     }
     pub fn use_term(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
-        let first_arg = if first_arg.is_variable() {
-            first_arg.get_variable_value().clone()
-        } else {
-            first_arg
-        };
-        let second_arg = if second_arg.is_variable() {
-            second_arg.get_variable_value().clone()
-        } else {
-            second_arg
-        };
+        
         match (first_arg, second_arg) {
             (ValueType::Number(first_number), ValueType::Number(second_number)) => {
                 match self.token_type {

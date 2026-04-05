@@ -1,5 +1,5 @@
 use crate::expression::{BinaryExpression, Expression};
-use crate::program::Program;
+use crate::program::{NULL, Program};
 use crate::token::{NumberType, Token, TokenType};
 
 #[derive(PartialEq, PartialOrd, Debug, Clone)]
@@ -10,7 +10,7 @@ pub enum ValueType {
     Nil,
     Error { line: usize, message: String },
     Void,
-    Variable{name: String, value: Box<ValueType>, line: usize},
+    Reference { name: String, value: Box<ValueType> },
 }
 impl ValueType {
     pub fn is_error(&self) -> bool {
@@ -20,32 +20,18 @@ impl ValueType {
             false
         }
     }
-    pub fn get_variable_name(&self) -> &String {
-        if let ValueType::Variable { name, .. } = self {
-            name
+    pub fn get_value(self) ->  ValueType {
+
+        if let ValueType::Reference { name: _, value } = self {
+            *value.clone()
         } else {
-            panic!("not a variable")
-        }
-    }
-    pub fn get_variable_value(&self) -> &ValueType {
-        if let ValueType::Variable { value, .. } = self {
-            value
-        } else {
-            panic!("not a variable")
-        }
-    }
-    pub fn is_variable(&self) -> bool {
-        if let ValueType::Variable { .. } = self {
-            true
-        } else {
-            false
+            self
         }
     }
     pub fn get_bool(&self) -> bool {
         match self {
             ValueType::Boolean(b) => *b,
             ValueType::Nil => false,
-           ValueType::Variable { name, value, line } => value.get_bool(),
             _ => true,
         }
     }
@@ -58,7 +44,6 @@ impl ValueType {
             ValueType::Error { line, message } => {
                     format!("{}\n[line {}]", message, line)
             }
-            ValueType::Variable { name, value, line }=> value.to_string(),
             _=> panic!("cannot convert to string"),
         }
     }
@@ -72,16 +57,16 @@ impl Program {
     pub fn evaluate(&mut self, expression: &Expression) -> ValueType {
         match expression {
             Expression::Equality { expression } => {
-                self.eval_binary(expression, |op, l, r| op.use_equality(l, r))
+                self.eval_binary(expression, |op, l, r| op.use_equality(l.get_value(), r.get_value()))
             }
             Expression::Comparison { expression } => {
-                self.eval_binary(expression, |op, l, r| op.use_comparison(l, r))
+                self.eval_binary(expression, |op, l, r| op.use_comparison(l.get_value(), r.get_value()))
             }
             Expression::Factor { expression } => {
-                self.eval_binary(expression, |op, l, r| op.use_factor(l, r))
+                self.eval_binary(expression, |op, l, r| op.use_factor(l.get_value(), r.get_value()))
             }
             Expression::Term { expression } => {
-                self.eval_binary(expression, |op, l, r| op.use_term(l, r))
+                self.eval_binary(expression, |op, l, r| op.use_term(l.get_value(), r.get_value()))
             }
 
             Expression::Unary { unary, expression } => {
@@ -103,21 +88,19 @@ impl Program {
 
 
             },
-            Expression::Var { variable, value } => {
-                if let Some(value) = value {
-                    let evaluated_value: ValueType = self.evaluate(value);
-                    if evaluated_value.is_error() {
-                        return evaluated_value;
+            Expression::Var { variable } => {
+                    let name = variable.lexeme.clone();
+                    if let Some(value) = self.variables.get(&name) {
+                            ValueType::Reference { name: name.clone(), value: Box::new(value.clone()) }
+                    } else {
+                        self.variables.insert(name.clone(), NULL);
+                        ValueType::Reference { name: name.clone(), value: Box::new(NULL) }
                     }
-                    ValueType::Variable{name: variable.lexeme.clone(), value: Box::new(evaluated_value), line: variable.line}
-                } else {
-                    ValueType::Variable{name: variable.lexeme.clone(), value: Box::new(ValueType::Nil), line: variable.line}
-                }
             },
             Expression::Identifier { token } => {
                 let name = token.lexeme.clone();
                  if let Some(value) = self.variables.get(&name) {
-                   ValueType::Variable{name: name.clone(), value: Box::new(value.clone()), line: token.line}
+                   ValueType::Reference { name: name.clone(), value: Box::new(value.clone()) }
                 } else {
                     ValueType::Error {
                         line: token.line,
@@ -125,7 +108,56 @@ impl Program {
                 }
             }
         }
-    }}
+            Expression::Assignment { expression } => {
+               let res= self.eval_assignment(expression);
+                res
+
+            },
+        }}
+
+pub fn eval_assignment(&mut self, expression: &BinaryExpression) -> ValueType {
+        let left = self.evaluate(&expression.left);
+
+    let value_to_assign = self.evaluate(&expression.right).clone();
+        
+    if value_to_assign.is_error() {
+        return value_to_assign;
+    }
+
+       let value_to_assign = if let ValueType::Reference { name, value } = value_to_assign {
+            if let Some(value) = self.variables.get(&name) {
+               value.clone()
+            } else {
+                return ValueType::Error {
+                    line: 0,
+                    message: format!("Undefined variable '{}'", name),
+                };
+            }
+
+        }else {
+                value_to_assign
+        };
+       let reference = if let ValueType::Reference { name, value } = left {
+            if let Some(_) = self.variables.get(&name) {
+                self.variables.insert(name.clone(),value_to_assign.clone()); 
+                name
+            } else {
+                return ValueType::Error {
+                    line: 0,
+                    message: format!("Undefined variable '{}'", name),
+                };
+            }
+        } else {
+            return ValueType::Error {
+                line: 0,
+                message: "Invalid assignment target.".to_string(),
+            };
+        };
+        
+       return ValueType::Reference { name: reference, value: Box::new(value_to_assign) } 
+    
+
+}
     pub fn eval_binary<F>(&mut self, expression: &BinaryExpression, f: F) -> ValueType
     where
         F: Fn(&Token, ValueType, ValueType) -> ValueType,
@@ -138,16 +170,8 @@ impl Program {
         if right.is_error() {
             return right
         }
-       let res = f(&expression.operator, left, right);
-      match &res {
-            ValueType::Variable { name, value, line } => {
-               
-                    self.variables.insert(name.clone(), *value.clone());
-               
-            }
-            _ => (),
-        }
-       res
+      f(&expression.operator, left, right)
+
 
     }
 }

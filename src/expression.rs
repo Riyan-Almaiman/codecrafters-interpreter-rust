@@ -14,6 +14,9 @@ pub enum Expression {
     Equality {
         expression: BinaryExpression,
     },
+    Assignment {
+        expression: BinaryExpression,
+    },
     Comparison {
         expression: BinaryExpression,
     },
@@ -39,7 +42,6 @@ pub enum Expression {
     },
     Var {
         variable: Token,
-        value: Option<Box<Expression>>,
     },
     Identifier {
         token: Token,
@@ -150,16 +152,13 @@ impl<'a> ExpressionTree<'a> {
         Ok(self.expressions)
     }
     pub fn declaration(&mut self) -> Result<Expression, ParseError> {
-        if !self.is_empty() && self.peek().token_type == TokenType::VAR {
-            return self.var();
-        }
         if !self.is_empty() && self.peek().is_command() {
             return self.command();
         }
         self.expression()
     }
     pub fn expression(&mut self) -> Result<Expression, ParseError> {
-        self.equality()
+        self.assignment()
     }
 
     pub fn primary(&mut self) -> Result<Expression, ParseError> {
@@ -279,30 +278,24 @@ impl<'a> ExpressionTree<'a> {
     }
 
     pub fn var(&mut self) -> Result<Expression, ParseError> {
-        let var_token = self.get_next();
+        if self.peek().token_type == TokenType::VAR {
+            let var_token = self.get_next();
 
-        let identifier_token =
-            if !self.is_empty() && self.peek().token_type == TokenType::IDENTIFIER {
-                self.get_next()
-            } else {
-                return Err(ParseError {
-                    message: "Expect variable name.".to_string(),
-                    token: Some(var_token),
-                });
-            };
-
-        let value = if !self.is_empty() && self.peek().token_type == TokenType::EQUAL {
-            self.get_next();
-            let value = self.comparison()?;
-            Some(value)
+            let identifier_token =
+                if !self.is_empty() && self.peek().token_type == TokenType::IDENTIFIER {
+                    self.get_next()
+                } else {
+                    return Err(ParseError {
+                        message: "Expect variable name.".to_string(),
+                        token: Some(var_token),
+                    });
+                };
+            return Ok(Expression::Var {
+                variable: identifier_token,
+            });
         } else {
-            None
-        };
-
-        return Ok(Expression::Var {
-            variable: identifier_token,
-            value: value.map(Box::new),
-        });
+            self.equality()
+        }
     }
 
     pub fn equality(&mut self) -> Result<Expression, ParseError> {
@@ -321,9 +314,31 @@ impl<'a> ExpressionTree<'a> {
 
         Ok(expr)
     }
+    pub fn assignment(&mut self) -> Result<Expression, ParseError> {
+        let mut expr = self.var()?;
+        while !self.is_empty() && self.peek().token_type == TokenType::EQUAL {
+            if  matches!(expr, Expression::Identifier { token: _ }) && matches!(expr, Expression::Var { variable: _}) {
+                return Err(ParseError {
+                    message: "Invalid assignment.".to_string(),
+                    token: self.previous.clone(),
+                });
+            }
+            let operator = self.get_next();
+            let right = self.equality()?;
+            expr = Expression::Assignment {
+                expression: BinaryExpression {
+                    left: Box::new(expr),
+                    operator,
+                    right: Box::new(right),
+                },
+            };
+        }
+
+        Ok(expr)
+    }
     pub fn command(&mut self) -> Result<Expression, ParseError> {
         let command = self.get_next();
-        let right = self.equality()?;
+        let right = self.assignment()?;
 
         return Ok(Expression::Command {
             expression: Box::new(right),

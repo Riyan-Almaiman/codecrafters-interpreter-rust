@@ -119,7 +119,10 @@ fn main() {
                 }
                 _ => (),
             }
-            for expression in expressions.unwrap() {
+            let expressions = expressions.unwrap();
+
+            for expression in expressions {
+
                 let eval = program.run_expression(&expression);
                 match eval {
                     evaluator::ValueType::Error { .. } => {
