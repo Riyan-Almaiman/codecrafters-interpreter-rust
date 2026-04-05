@@ -335,6 +335,16 @@ impl Token {
         true
     }
     pub fn use_term(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
+        let first_arg = if first_arg.is_variable() {
+            first_arg.get_variable_value().clone()
+        } else {
+            first_arg
+        };
+        let second_arg = if second_arg.is_variable() {
+            second_arg.get_variable_value().clone()
+        } else {
+            second_arg
+        };
         match (first_arg, second_arg) {
             (ValueType::Number(first_number), ValueType::Number(second_number)) => {
                 match self.token_type {
