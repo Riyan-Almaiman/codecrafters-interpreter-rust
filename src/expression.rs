@@ -13,15 +13,25 @@ pub struct BinaryExpression {
 pub enum Statement {
     Expression(Expression),
     Print(Expression),
-    Var { name: Token, initializer: Option<Expression> },
+    Var {
+        name: Token,
+        initializer: Option<Expression>,
+    },
+    Block(Vec<Statement>),
 }
 
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 pub enum Expression {
-    Assignment { name: Token, value: Box<Expression> },
-    Variable(Token), 
+    Assignment {
+        name: Token,
+        value: Box<Expression>,
+    },
+    Variable(Token),
     Binary(BinaryExpression),
-    Unary { operator: Token, right: Box<Expression> },
+    Unary {
+        operator: Token,
+        right: Box<Expression>,
+    },
     Literal(ValueType),
     Grouping(Box<Expression>),
 }
@@ -29,7 +39,7 @@ pub enum Expression {
 //(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
 // (/ (* (group (+ (- 93.0) 56.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
 impl Expression {
-   pub fn format_expression(&self) -> String {
+    pub fn format_expression(&self) -> String {
         match self {
             Expression::Binary(expression) => {
                 let left = expression.left.format_expression();
@@ -40,17 +50,15 @@ impl Expression {
                 format!("({} {})", operator.lexeme, right.format_expression())
             }
             Expression::Literal(value) => match value {
-                ValueType::Number(n) => {
-                    match n {
-                        token::NumberType::Int(i) => format!("{}.0", i),
-                        token::NumberType::Float(f) => {
-                            let s = f.to_string();
-                            if s.contains('.') {
-                                s
-                            } else {
-                                format!("{}.0", s)
-                            }
-                        },
+                ValueType::Number(n) => match n {
+                    token::NumberType::Int(i) => format!("{}.0", i),
+                    token::NumberType::Float(f) => {
+                        let s = f.to_string();
+                        if s.contains('.') {
+                            s
+                        } else {
+                            format!("{}.0", s)
+                        }
                     }
                 },
                 ValueType::String(s) => s.clone(),
@@ -130,7 +138,6 @@ impl<'a> ExpressionTree<'a> {
         }
     }
 
-
     pub fn parse(mut self) -> Result<Vec<Statement>, ParseError> {
         let mut statements = Vec::new();
         while !self.is_empty() && self.peek().token_type != TokenType::EOF {
@@ -142,22 +149,37 @@ impl<'a> ExpressionTree<'a> {
     fn declaration(&mut self) -> Result<Statement, ParseError> {
         if self.match_token(TokenType::VAR) {
             self.var_declaration()
+        } else if self.match_token(TokenType::LEFT_BRACE) {
+            Ok(Statement::Block(self.block()?))
         } else if self.match_token(TokenType::PRINT) {
             self.print_statement()
         } else {
             self.expression_statement()
         }
     }
+    fn block(&mut self) -> Result<Vec<Statement>, ParseError> {
+        let mut statements = Vec::new();
 
+        // Keep parsing declarations until we see '}' or hit EOF
+        while !self.is_empty() && self.peek().token_type != TokenType::RIGHT_BRACE {
+            statements.push(self.declaration()?);
+        }
+
+        self.consume(TokenType::RIGHT_BRACE, "Expect '}' after block.")?;
+        Ok(statements)
+    }
     fn var_declaration(&mut self) -> Result<Statement, ParseError> {
         let name = self.consume(TokenType::IDENTIFIER, "Expect variable name.")?;
-        
+
         let mut initializer = None;
         if self.match_token(TokenType::EQUAL) {
             initializer = Some(self.expression()?);
         }
 
-        self.consume(TokenType::SEMICOLON, "Expect ';' after variable declaration.")?;
+        self.consume(
+            TokenType::SEMICOLON,
+            "Expect ';' after variable declaration.",
+        )?;
         Ok(Statement::Var { name, initializer })
     }
 
@@ -182,7 +204,7 @@ impl<'a> ExpressionTree<'a> {
 
         if self.match_token(TokenType::EQUAL) {
             let equals = self.previous.clone().unwrap();
-            let value = self.assignment()?; 
+            let value = self.assignment()?;
 
             if let Expression::Variable(name) = expr {
                 return Ok(Expression::Assignment {
@@ -203,17 +225,17 @@ impl<'a> ExpressionTree<'a> {
     pub fn primary(&mut self) -> Result<Expression, ParseError> {
         if !self.is_empty() {
             let next = self.get_next();
-            
+
             if matches!(next.token_type, TokenType::LEFT_PAREN) {
                 let exp = self.expression()?;
                 self.consume(TokenType::RIGHT_PAREN, "Expect ')' after expression.")?;
                 return Ok(Expression::Grouping(Box::new(exp)));
-            } 
-            
+            }
+
             if next.is_primary() {
-                    return Ok(Expression::Literal(next.get_value_type_literal()));         
-                   } 
-            
+                return Ok(Expression::Literal(next.get_value_type_literal()));
+            }
+
             if next.token_type == TokenType::IDENTIFIER {
                 return Ok(Expression::Variable(next));
             }
@@ -223,7 +245,7 @@ impl<'a> ExpressionTree<'a> {
                 message: "Expect expression.".to_string(),
             });
         }
-        
+
         Err(ParseError {
             token: Some(Token {
                 token_type: TokenType::EOF,
@@ -235,7 +257,7 @@ impl<'a> ExpressionTree<'a> {
         })
     }
 
-pub fn equality(&mut self) -> Result<Expression, ParseError> {
+    pub fn equality(&mut self) -> Result<Expression, ParseError> {
         let mut expr = self.comparison()?;
 
         while !self.is_empty() && self.peek().is_equality() {

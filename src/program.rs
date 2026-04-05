@@ -15,6 +15,11 @@ impl Program {
     }
   pub fn execute(&mut self, statement: &Statement) {
     match statement {
+        Statement::Block(statements) => {
+                for stmt in statements {
+                    self.execute(stmt);
+                }
+            }
         Statement::Expression(expr) => {
             let res = self.evaluate(expr);
             if res.is_error() {
