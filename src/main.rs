@@ -28,12 +28,7 @@ fn main() {
     });
 
     let  scanner = Scanner::new(&file_contents).scan();
-     if scanner.errors.len() > 0 {
-        for e in scanner.errors {
-            eprintln!("{e}");
-        }
-        std::process::exit(65);
-    }
+  
     if &scanner.tokens.len() < &1 {
         std::process::exit(65);
     }
@@ -44,7 +39,12 @@ fn main() {
             for token in &scanner.tokens {
                 println!("{}", token.to_string());
             }
-        
+           if scanner.errors.len() > 0 {
+        for e in scanner.errors {
+            eprintln!("{e}");
+        }
+        std::process::exit(65);
+    }
         }
         "parse" => {
             if &scanner.tokens.len() < &1 {
