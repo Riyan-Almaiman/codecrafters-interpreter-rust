@@ -14,7 +14,6 @@ impl Program {
         }
     }
     pub fn run_expression(&mut self, expression: &Expression) -> ValueType {
-        println!("evaluating expression: {:?}", expression);
         let res =self.evaluate(expression);
         match res {
             ValueType::Variable { name, value, line } => {
