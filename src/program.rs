@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use crate::{
-    evaluator::ValueType,
-    expression::{Expression, ExpressionTree, Statement},
+    evaluator::{Callable, ValueType},
+    expression::{Expression, ExpressionTree, Statement}, token::NumberType,
 };
 pub enum Signal {
     None,
@@ -16,14 +16,26 @@ pub struct Variables {
 pub struct Program {
     pub scopes: Vec<Variables>,
 }
-pub const NULL: ValueType = ValueType::Nil;
+#[derive(Debug, Clone)]
+struct Clock;
+impl Callable for Clock {
+    fn arg_count(&self) -> usize { 0 }
+    fn call(&self, _program: &mut Program, _args: Vec<ValueType>) -> Result<ValueType, ValueType> {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+        Ok(ValueType::Number(NumberType::Float(now))) // Assuming NumberType::Float exists
+    }
+}
 impl Program {
-    pub fn new() -> Self {
-        Self {
-            scopes: vec![Variables {
-                variables: HashMap::new(),
-            }],
-        }
+   pub fn new() -> Self {
+        let mut globals = Variables { variables: HashMap::new() };
+        
+        globals.variables.insert(
+            "clock".to_string(), 
+            ValueType::Callable(std::sync::Arc::new(Clock))
+        );
+
+        Self { scopes: vec![globals] }
     }
     pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
         match statement {

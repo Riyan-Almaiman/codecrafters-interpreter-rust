@@ -1,8 +1,8 @@
-use crate::expression::{BinaryExpression, Expression};
-use crate::program::{NULL, Program};
-use crate::token::{NumberType, Token, TokenType};
+use crate::expression::Expression;
+use crate::program::Program;
+use crate::token::{NumberType, TokenType};
 
-#[derive(PartialEq, PartialOrd, Debug, Clone)]
+#[derive(Debug, Clone)]
 pub enum ValueType {
     Number(NumberType),
     String(String),
@@ -10,6 +10,29 @@ pub enum ValueType {
     Nil,
     Error { line: usize, message: String },
     Void,
+    Callable(std::sync::Arc<dyn Callable>),
+}
+pub trait Callable: Send + Sync + std::fmt::Debug {
+    fn call(
+        &self,
+        program: &mut Program,
+        arguments: Vec<ValueType>,
+    ) -> Result<ValueType, ValueType>;
+    fn arg_count(&self) -> usize;
+}
+impl PartialEq for ValueType {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (ValueType::Number(a), ValueType::Number(b)) => a == b,
+            (ValueType::String(a), ValueType::String(b)) => a == b,
+            (ValueType::Boolean(a), ValueType::Boolean(b)) => a == b,
+            (ValueType::Nil, ValueType::Nil) => true,
+            (ValueType::Void, ValueType::Void) => true,
+            // Functions are equal only if they point to the same memory allocation
+            (ValueType::Callable(a), ValueType::Callable(b)) => std::sync::Arc::ptr_eq(a, b),
+            _ => false,
+        }
+    }
 }
 impl ValueType {
     pub fn is_error(&self) -> bool {
@@ -44,6 +67,37 @@ impl ValueType {
 impl Program {
     pub fn evaluate(&mut self, expression: &Expression) -> Result<ValueType, ValueType> {
         match expression {
+            Expression::Call {
+                caller,
+                parent,
+                arguments,
+            } => {
+                let function_val = self.evaluate(caller)?;
+
+                let mut args = Vec::new();
+                for arg in arguments {
+                    args.push(self.evaluate(arg)?);
+                }
+
+                if let ValueType::Callable(callable) = function_val {
+                    if args.len() != callable.arg_count() {
+                        return Err(ValueType::Error {
+                            line: parent.line,
+                            message: format!(
+                                "Expected {} arguments but got {}.",
+                                callable.arg_count(),
+                                args.len()
+                            ),
+                        });
+                    }
+                    callable.call(self, args)
+                } else {
+                    Err(ValueType::Error {
+                        line: parent.line,
+                        message: "Can only call functions.".into(),
+                    })
+                }
+            }
             Expression::Binary(binary) => {
                 let left = self.evaluate(&binary.left)?;
                 let right = self.evaluate(&binary.right)?;
@@ -111,17 +165,25 @@ impl Program {
                     message: format!("Undefined variable '{}'.", name.lexeme),
                 })
             }
-           Expression::Logical { left, operator, right } => {
-            let left_val = self.evaluate(left)?;
+            Expression::Logical {
+                left,
+                operator,
+                right,
+            } => {
+                let left_val = self.evaluate(left)?;
 
-            if operator.token_type == TokenType::OR {
-                if left_val.get_bool() { return Ok(left_val); }
-            } else { 
-                if !left_val.get_bool() { return Ok(left_val); }
+                if operator.token_type == TokenType::OR {
+                    if left_val.get_bool() {
+                        return Ok(left_val);
+                    }
+                } else {
+                    if !left_val.get_bool() {
+                        return Ok(left_val);
+                    }
+                }
+
+                self.evaluate(right)
             }
-
-            self.evaluate(right)
-        }
         }
     }
 }

@@ -2,14 +2,14 @@ use crate::evaluator::ValueType;
 use crate::token::{self, Token, TokenType};
 use core::panic;
 use std::{iter::Peekable, slice::Iter};
-#[derive(Clone, Debug, PartialEq, PartialOrd)]
+#[derive(Clone, Debug)]
 
 pub struct BinaryExpression<'a> {
     pub left: Box<Expression<'a>>,
     pub operator: &'a Token,
     pub right: Box<Expression<'a>>,
 }
-#[derive(Clone, Debug, PartialEq, PartialOrd)]
+#[derive(Clone, Debug)]
 pub enum Statement<'a> {
     Expression(Expression<'a>),
     Print(Expression<'a>),
@@ -35,8 +35,13 @@ pub enum Statement<'a> {
     },
 }
 
-#[derive(Clone, Debug, PartialEq, PartialOrd)]
+#[derive(Clone, Debug)]
 pub enum Expression<'a> {
+    Call {
+        caller: Box<Expression<'a>>,
+        parent: &'a Token,
+        arguments: Vec<Expression<'a>>,
+    },
     Assignment {
         name: &'a Token,
         value: Box<Expression<'a>>,
@@ -104,6 +109,18 @@ impl<'a> Expression<'a> {
             Expression::Variable(token) => token.lexeme.clone(),
             Expression::Assignment { name, value } => {
                 format!("(= {} {})", name.lexeme, value.format_expression())
+            }
+            Expression::Call {
+                caller,
+                parent,
+                arguments,
+            } => {
+                let args = arguments
+                    .iter()
+                    .map(|arg| arg.format_expression())
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                format!("(call {} {})", caller.format_expression(), args)
             }
         }
     }
@@ -457,7 +474,41 @@ impl<'a> ExpressionTree<'a> {
                 right: Box::new(right),
             });
         }
-        self.primary()
+        self.call()
+    }
+
+    fn call(&mut self) -> Result<Expression<'a>, ParseError<'a>> {
+        let mut expr = self.primary()?;
+
+        loop {
+            if self.match_token(TokenType::LEFT_PAREN) {
+                expr = self.finish_call(expr)?;
+            } else {
+                break;
+            }
+        }
+
+        Ok(expr)
+    }
+
+    fn finish_call(&mut self, callee: Expression<'a>) -> Result<Expression<'a>, ParseError<'a>> {
+        let mut arguments = Vec::new();
+        if !self.check(TokenType::RIGHT_PAREN) {
+            loop {
+                arguments.push(self.expression()?);
+                if !self.match_token(TokenType::COMMA) {
+                    break;
+                }
+            }
+        }
+
+        let paren = self.consume(TokenType::RIGHT_PAREN, "Expect ')' after arguments.")?;
+
+        Ok(Expression::Call {
+            caller: Box::new(callee),
+            parent: paren,
+            arguments,
+        })
     }
     pub fn get_next(&mut self) -> &'a Token {
         if let Some((_, token)) = self.tokens.next() {
@@ -475,7 +526,12 @@ impl<'a> ExpressionTree<'a> {
             panic!("peek panic")
         }
     }
-
+pub fn check(&mut self, t_type: TokenType) -> bool {
+    if self.is_empty() {
+        return false;
+    }
+    self.peek().token_type == t_type
+}
     pub fn is_empty(&mut self) -> bool {
         self.tokens.peek().is_none()
     }
