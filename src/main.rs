@@ -56,20 +56,17 @@ fn main() {
             if &scanner.tokens.len() < &1 {
                 std::process::exit(65);
             }
-            let expressions = ExpressionTree::new(&scanner.tokens).parse();
+            let expressions = ExpressionTree::new(&scanner.tokens).parse_expression();
             if expressions.is_err() {
                 std::process::exit(65);
             }
             match expressions {
-                Ok(exprs) => {
-                    for expr in exprs {
-                        match expr {
-                            expression::Statement::Expression(expression) => {
-                                println!("{}", expression.format_expression());
-                            }
-                            _ => (),
-                        }
-                    }
+                Ok(expr) => {
+                       
+                           
+                                println!("{}", expr.format_expression());
+                            
+                          
                 }
                 Err(err) => {
                     eprintln!("{}", err.format());

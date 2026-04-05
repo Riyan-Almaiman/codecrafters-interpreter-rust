@@ -1,5 +1,1 @@
-var hello;
-var bar;
-bar  = hello = 13+4*3;
-print bar;
-print hello;
+"bar"!="foo"
