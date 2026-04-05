@@ -27,7 +27,7 @@ impl Program {
     }
     pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
         match statement {
-            Statement::If {
+    Statement::If {
                 condition,
                 then_branch,
                 else_branch,

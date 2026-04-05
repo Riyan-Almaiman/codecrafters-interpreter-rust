@@ -37,6 +37,11 @@ pub enum Expression {
         operator: Token,
         right: Box<Expression>,
     },
+    Logical {
+        left: Box<Expression>,
+        operator: Token,
+        right: Box<Expression>,
+    },
     Literal(ValueType),
     Grouping(Box<Expression>),
 }
@@ -46,6 +51,18 @@ pub enum Expression {
 impl Expression {
     pub fn format_expression(&self) -> String {
         match self {
+            Expression::Logical {
+                left,
+                operator,
+                right,
+            } => {
+                format!(
+                    "({} {} {})",
+                    operator.lexeme,
+                    left.format_expression(),
+                    right.format_expression()
+                )
+            }
             Expression::Binary(expression) => {
                 let left = expression.left.format_expression();
                 let right = expression.right.format_expression();
@@ -155,7 +172,7 @@ impl<'a> ExpressionTree<'a> {
         if self.match_token(TokenType::VAR) {
             self.var_declaration()
         } else if self.match_token(TokenType::IF) {
-            self.if_statement() 
+            self.if_statement()
         } else if self.match_token(TokenType::LEFT_BRACE) {
             Ok(Statement::Block(self.block()?))
         } else if self.match_token(TokenType::PRINT) {
@@ -226,7 +243,7 @@ impl<'a> ExpressionTree<'a> {
     }
 
     pub fn assignment(&mut self) -> Result<Expression, ParseError> {
-        let expr = self.equality()?;
+        let expr = self.or()?;
 
         if self.match_token(TokenType::EQUAL) {
             let equals = self.previous.clone().unwrap();
@@ -238,13 +255,41 @@ impl<'a> ExpressionTree<'a> {
                     value: Box::new(value),
                 });
             }
-
             return Err(ParseError {
                 message: "Invalid assignment target.".to_string(),
                 token: Some(equals),
             });
         }
+        Ok(expr)
+    }
 
+    fn or(&mut self) -> Result<Expression, ParseError> {
+        let mut expr = self.and()?;
+
+        while self.match_token(TokenType::OR) {
+            let operator = self.previous.clone().unwrap();
+            let right = self.and()?;
+            expr = Expression::Logical {
+                left: Box::new(expr),
+                operator,
+                right: Box::new(right),
+            };
+        }
+        Ok(expr)
+    }
+
+    fn and(&mut self) -> Result<Expression, ParseError> {
+        let mut expr = self.equality()?;
+
+        while self.match_token(TokenType::AND) {
+            let operator = self.previous.clone().unwrap();
+            let right = self.equality()?;
+            expr = Expression::Logical {
+                left: Box::new(expr),
+                operator,
+                right: Box::new(right),
+            };
+        }
         Ok(expr)
     }
 

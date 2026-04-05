@@ -42,14 +42,14 @@ impl ValueType {
 }
 
 impl Program {
-   pub fn evaluate(&mut self, expression: &Expression) -> Result<ValueType, ValueType> {
+    pub fn evaluate(&mut self, expression: &Expression) -> Result<ValueType, ValueType> {
         match expression {
             Expression::Binary(binary) => {
-                let left = self.evaluate(&binary.left)?; 
+                let left = self.evaluate(&binary.left)?;
                 let right = self.evaluate(&binary.right)?;
 
                 let op = &binary.operator;
-                
+
                 let result = if op.is_equality() {
                     op.use_equality(left, right)
                 } else if op.is_comparison() {
@@ -65,13 +65,21 @@ impl Program {
                     }
                 };
 
-                if result.is_error() { Err(result) } else { Ok(result) }
+                if result.is_error() {
+                    Err(result)
+                } else {
+                    Ok(result)
+                }
             }
 
             Expression::Unary { operator, right } => {
                 let operand = self.evaluate(right)?;
                 let result = operator.use_unary(operand);
-                if result.is_error() { Err(result) } else { Ok(result) }
+                if result.is_error() {
+                    Err(result)
+                } else {
+                    Ok(result)
+                }
             }
 
             Expression::Literal(value) => Ok(value.clone()),
@@ -103,6 +111,17 @@ impl Program {
                     message: format!("Undefined variable '{}'.", name.lexeme),
                 })
             }
+           Expression::Logical { left, operator, right } => {
+            let left_val = self.evaluate(left)?;
+
+            if operator.token_type == TokenType::OR {
+                if left_val.get_bool() { return Ok(left_val); }
+            } else { 
+                if !left_val.get_bool() { return Ok(left_val); }
+            }
+
+            self.evaluate(right)
+        }
         }
     }
 }
