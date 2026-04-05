@@ -93,7 +93,7 @@ fn main() {
             match expressions {
                 Err(err) => {
                     eprintln!("{}", err.format());
-                    std::process::exit(75);
+                    std::process::exit(70);
                 }
                 _ => (),
             }
