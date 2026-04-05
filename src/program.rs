@@ -16,7 +16,11 @@ impl Program {
     pub fn execute(&mut self, statement: &Statement) {
         match statement {
             Statement::Expression(expr) => {
-                self.evaluate(expr);
+                let res =self.evaluate(expr);
+                if res.is_error() {
+                    eprintln!("{}", res.to_string());
+                    std::process::exit(70);
+                }
             }
             Statement::Print(expr) => {
                 let value = self.evaluate(expr);
