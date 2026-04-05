@@ -138,8 +138,10 @@ impl<'a> ExpressionTree<'a> {
         }
     }
     pub fn parse(mut self) -> Result<Vec<Expression>, ParseError> {
+        eprintln!("starting parse with tokens: {:?}", self.tokens);
         while !self.is_empty() && self.peek().token_type != TokenType::EOF {
             let exp = self.declaration()?;
+            eprintln!("parsed expression: {:?}", exp);
 
                 self.expressions.push(exp);
 
