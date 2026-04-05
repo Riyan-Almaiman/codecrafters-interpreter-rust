@@ -74,7 +74,7 @@ impl Program {
                 if operand.is_error() {
                     return operand;
                 }
-                unary.use_unary(operand)
+                unary.use_unary(operand.get_value())
             }
 
             Expression::Group { expression } => self.evaluate(expression),
@@ -84,7 +84,7 @@ impl Program {
                         if exp.is_error(){
                             return exp
                         }
-                        command_token.run(exp)
+                        command_token.run(exp.get_value())
 
 
             },
