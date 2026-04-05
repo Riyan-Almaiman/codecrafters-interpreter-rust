@@ -30,11 +30,16 @@ impl Program {
             Statement::If {
                 condition,
                 then_branch,
+                else_branch,
             } => {
-                // .evaluate should now return Result<ValueType, ValueType> to use ?
-                if self.evaluate(condition)?.get_bool() {
+                let condition_val = self.evaluate(condition)?;
+
+                if condition_val.get_bool() {
                     return self.execute(then_branch);
+                } else if let Some(else_stmt) = else_branch {
+                    return self.execute(else_stmt);
                 }
+
                 Ok(Signal::None)
             }
             Statement::Block(statements) => {

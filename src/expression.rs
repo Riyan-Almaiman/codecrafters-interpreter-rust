@@ -21,6 +21,7 @@ pub enum Statement {
     If {
         condition: Expression,
         then_branch: Box<Statement>,
+        else_branch: Option<Box<Statement>>,
     },
 }
 
@@ -154,7 +155,7 @@ impl<'a> ExpressionTree<'a> {
         if self.match_token(TokenType::VAR) {
             self.var_declaration()
         } else if self.match_token(TokenType::IF) {
-            self.if_statement() // New method
+            self.if_statement() 
         } else if self.match_token(TokenType::LEFT_BRACE) {
             Ok(Statement::Block(self.block()?))
         } else if self.match_token(TokenType::PRINT) {
@@ -171,9 +172,15 @@ impl<'a> ExpressionTree<'a> {
 
         let then_branch = Box::new(self.declaration()?);
 
+        let mut else_branch = None;
+        if self.match_token(TokenType::ELSE) {
+            else_branch = Some(Box::new(self.declaration()?));
+        }
+
         Ok(Statement::If {
             condition,
             then_branch,
+            else_branch,
         })
     }
     fn block(&mut self) -> Result<Vec<Statement>, ParseError> {
