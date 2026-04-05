@@ -45,7 +45,8 @@ impl ValueType {
         match self {
             ValueType::Boolean(b) => *b,
             ValueType::Nil => false,
-            _ => panic!("not boolean"),
+           ValueType::Variable { name, value, line } => value.get_bool(),
+            _ => true,
         }
     }
     pub fn to_string(&self) -> String {
