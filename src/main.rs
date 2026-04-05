@@ -11,6 +11,7 @@ mod expression;
 mod program;
 mod scanner;
 mod token;
+mod function;
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {

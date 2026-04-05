@@ -2,7 +2,9 @@ use std::collections::HashMap;
 
 use crate::{
     evaluator::{Callable, ValueType},
-    expression::{Expression, ExpressionTree, Statement}, token::NumberType,
+    expression::{Expression, ExpressionTree, Statement},
+    function::Function,
+    token::{NumberType, Token},
 };
 pub enum Signal {
     None,
@@ -10,6 +12,8 @@ pub enum Signal {
     Break,
     Continue,
 }
+#[derive(Debug, Clone)]
+
 pub struct Variables {
     pub variables: HashMap<String, ValueType>,
 }
@@ -19,26 +23,48 @@ pub struct Program {
 #[derive(Debug, Clone)]
 struct Clock;
 impl Callable for Clock {
-    fn arg_count(&self) -> usize { 0 }
+    fn arg_count(&self) -> usize {
+        0
+    }
     fn call(&self, _program: &mut Program, _args: Vec<ValueType>) -> Result<ValueType, ValueType> {
         let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH).unwrap().as_secs_f64();
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs_f64();
         Ok(ValueType::Number(NumberType::Float(now))) // Assuming NumberType::Float exists
     }
 }
 impl Program {
-   pub fn new() -> Self {
-        let mut globals = Variables { variables: HashMap::new() };
-        
+    pub fn new() -> Self {
+        let mut globals = Variables {
+            variables: HashMap::new(),
+        };
+
         globals.variables.insert(
-            "clock".to_string(), 
-            ValueType::Callable(std::sync::Arc::new(Clock))
+            "clock".to_string(),
+            ValueType::Callable(std::sync::Arc::new(Clock)),
         );
 
-        Self { scopes: vec![globals] }
+        Self {
+            scopes: vec![globals],
+        }
     }
     pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
         match statement {
+            Statement::Function { name, params, body } => {
+                let function = Function {
+                    name: name.lexeme.clone(),
+                    params: params.iter().map(|t| t.lexeme.clone()).collect(),
+                    body: body.clone(),
+                    closure: self.scopes.clone(),
+                };
+
+                self.scopes.last_mut().unwrap().variables.insert(
+                    name.lexeme.clone(),
+                    ValueType::Callable(std::sync::Arc::new(function)),
+                );
+                Ok(Signal::None)
+            }
             Statement::For {
                 initializer,
                 condition,
@@ -96,14 +122,13 @@ impl Program {
                 else_branch,
             } => {
                 let condition_val = self.evaluate(condition)?;
-
                 if condition_val.get_bool() {
-                    return self.execute(then_branch);
+                    self.execute(then_branch)
                 } else if let Some(else_stmt) = else_branch {
-                    return self.execute(else_stmt);
+                    self.execute(else_stmt)
+                } else {
+                    Ok(Signal::None)
                 }
-
-                Ok(Signal::None)
             }
             Statement::Block(statements) => {
                 self.scopes.push(Variables {
@@ -142,5 +167,32 @@ impl Program {
                 Ok(Signal::None)
             }
         }
+    }
+    pub fn execute_block(&mut self, statements: &Vec<Statement>) -> Result<Signal, ValueType> {
+        self.scopes.push(Variables {
+            variables: HashMap::new(),
+        });
+
+        for statement in statements {
+            let signal = self.execute(statement)?;
+            if !matches!(signal, Signal::None) {
+                self.scopes.pop();
+                return Ok(signal);
+            }
+        }
+
+        self.scopes.pop();
+        Ok(Signal::None)
+    }
+    fn get_variable(&self, name: &Token) -> Result<ValueType, ValueType> {
+        for scope in self.scopes.iter().rev() {
+            if let Some(value) = scope.variables.get(&name.lexeme) {
+                return Ok(value.clone());
+            }
+        }
+        Err(ValueType::String(format!(
+            "Undefined variable '{}'.",
+            name.lexeme
+        )))
     }
 }

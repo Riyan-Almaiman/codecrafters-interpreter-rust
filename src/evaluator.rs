@@ -28,7 +28,6 @@ impl PartialEq for ValueType {
             (ValueType::Boolean(a), ValueType::Boolean(b)) => a == b,
             (ValueType::Nil, ValueType::Nil) => true,
             (ValueType::Void, ValueType::Void) => true,
-            // Functions are equal only if they point to the same memory allocation
             (ValueType::Callable(a), ValueType::Callable(b)) => std::sync::Arc::ptr_eq(a, b),
             _ => false,
         }
@@ -72,30 +71,26 @@ impl Program {
                 parent,
                 arguments,
             } => {
-                let function_val = self.evaluate(caller)?;
+                let callee = self.evaluate(caller)?;
 
                 let mut args = Vec::new();
                 for arg in arguments {
                     args.push(self.evaluate(arg)?);
                 }
-
-                if let ValueType::Callable(callable) = function_val {
-                    if args.len() != callable.arg_count() {
-                        return Err(ValueType::Error {
-                            line: parent.line,
-                            message: format!(
-                                "Expected {} arguments but got {}.",
-                                callable.arg_count(),
-                                args.len()
-                            ),
-                        });
+                    
+                if let ValueType::Callable(function) = callee {
+                    if args.len() != function.arg_count() {
+                        return Err(ValueType::String(format!(
+                            "Expected {} arguments but got {}.",
+                            function.arg_count(),
+                            args.len()
+                        )));
                     }
-                    callable.call(self, args)
+                    function.call(self, args)
                 } else {
-                    Err(ValueType::Error {
-                        line: parent.line,
-                        message: "Can only call functions.".into(),
-                    })
+                    Err(ValueType::String(
+                        "Can only call functions and classes.".to_string(),
+                    ))
                 }
             }
             Expression::Binary(binary) => {
