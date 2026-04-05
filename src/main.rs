@@ -1,6 +1,7 @@
 #![allow(unused_variables)]
 use std::env;
 use std::fs;
+use std::os::windows::process;
 
 use crate::evaluator::ValueType;
 use crate::expression::ExpressionTree;
@@ -9,6 +10,7 @@ mod commands;
 mod evaluator;
 mod expression;
 mod operators;
+mod program;
 mod scanner;
 mod token;
 fn main() {
@@ -30,6 +32,7 @@ fn main() {
     if &scanner.tokens.len() < &1 {
         std::process::exit(65);
     }
+    let mut program = program::Program::new();
     match command.as_str() {
         "tokenize" => {
             if scanner.errors.len() > 0 {
@@ -46,60 +49,65 @@ fn main() {
             if &scanner.tokens.len() < &1 {
                 std::process::exit(65);
             }
-            let expression_tree = ExpressionTree::new(&scanner.tokens).parse();
-
-            if let Some(expression) = expression_tree.expression {
-                println!("{}", expression.format_expression())
-            } else if let Some(err) = expression_tree.parse_error {
-                exit_code = 65;
-
-                eprintln!("{}", err.format())
+            let expressions = ExpressionTree::new(&scanner.tokens).parse();
+            if expressions.is_err() {
+                std::process::exit(65);
+            }
+            match expressions {
+                Ok(exprs) => {
+                    for expr in exprs {
+                        println!("{}", expr.format_expression());
+                    }
+                }
+                Err(err) => {
+                    eprintln!("{}", err.format());
+                    std::process::exit(65);
+                }
             }
         }
         "evaluate" => {
-            let expression_tree = ExpressionTree::new(&scanner.tokens).parse();
-            if let Some(expression) = expression_tree.expression {
-                let eval = expression.evaluate();
+            let expressions = ExpressionTree::new(&scanner.tokens).parse();
+            if expressions.is_err() {
+                std::process::exit(65);
+            }
+            match expressions {
+                Err(err) => {
+                    eprintln!("{}", err.format());
+                    std::process::exit(65);
+                }
+                _ => (),
+            }
+            for expression in expressions.unwrap() {
+                let eval = program.run_expression(&expression);
                 match eval {
                     evaluator::ValueType::Error { .. } => {
                         eprintln!("{}", eval.to_string());
-
-                        exit_code = 70;
+                        std::process::exit(70);
                     }
                     _ => println!("{}", eval.to_string()),
                 }
-            } else if let Some(err) = expression_tree.parse_error {
-                exit_code = 65;
-
-                eprintln!("{}", err.format())
             }
         }
         "run" => {
-            let eof = scanner.tokens.pop();
-            let expressions: Vec<_> = scanner
-                .tokens
-                .split(|t| t.token_type == token::TokenType::SEMICOLON)
-                .map(|tokens: &[token::Token]| tokens.to_vec())
-                .collect();
-            for exp in expressions {
-                                    eprintln!("{:?}", exp);
-
-                let exp = ExpressionTree::new(&exp).parse();
-                if exp.parse_error.is_some() {
-                    eprintln!("{}", exp.parse_error.unwrap().format());
-                    std::process::exit(65)
-                } else if exp.expression.is_some() {
-                    let res = exp.expression.unwrap().evaluate();
-
-                    match res {
-                        ValueType::Error { .. } => {
-                            eprintln!("{}", res.to_string());
-                            std::process::exit(70)
-
-                        },
-
-                        _ => (),
+               let expressions = ExpressionTree::new(&scanner.tokens).parse();
+            if expressions.is_err() {
+                std::process::exit(65);
+            }
+            match expressions {
+                Err(err) => {
+                    eprintln!("{}", err.format());
+                    std::process::exit(65);
+                }
+                _ => (),
+            }
+            for expression in expressions.unwrap() {
+                let eval = program.run_expression(&expression);
+                match eval {
+                    evaluator::ValueType::Error { .. } => {
+                        eprintln!("{}", eval.to_string());
+                        std::process::exit(70);
                     }
+                    _ => ()
                 }
             }
         }

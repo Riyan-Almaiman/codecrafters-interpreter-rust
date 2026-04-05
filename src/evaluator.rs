@@ -1,16 +1,16 @@
 use crate::expression::{BinaryExpression, Expression};
+use crate::program::Program;
 use crate::token::{NumberType, Token, TokenType};
-use std::ops::Add;
 
-#[derive(PartialEq, PartialOrd, Debug)]
+#[derive(PartialEq, PartialOrd, Debug, Clone)]
 pub enum ValueType {
     Number(NumberType),
     String(String),
     Boolean(bool),
-    Expression(Expression),
     Nil,
     Error { line: usize, message: String },
-    Void
+    Void,
+    Variable{name: String, value: Box<ValueType>, line: usize},
 }
 impl ValueType {
     pub fn is_error(&self) -> bool {
@@ -20,12 +20,32 @@ impl ValueType {
             false
         }
     }
+    pub fn get_variable_name(&self) -> &String {
+        if let ValueType::Variable { name, .. } = self {
+            name
+        } else {
+            panic!("not a variable")
+        }
+    }
+    pub fn get_variable_value(&self) -> &ValueType {
+        if let ValueType::Variable { value, .. } = self {
+            value
+        } else {
+            panic!("not a variable")
+        }
+    }
+    pub fn is_variable(&self) -> bool {
+        if let ValueType::Variable { .. } = self {
+            true
+        } else {
+            false
+        }
+    }
     pub fn get_bool(&self) -> bool {
         match self {
             ValueType::Boolean(b) => *b,
             ValueType::Nil => false,
-            ValueType::Expression(_) => panic!("tried to parse expression as bool"),
-            _ => true,
+            _ => panic!("not boolean"),
         }
     }
     pub fn to_string(&self) -> String {
@@ -44,18 +64,15 @@ impl ValueType {
 
 }
 
-impl Expression {
-    pub fn evaluate(&self) -> ValueType {
-        let res = self.inner_eval();
+impl Program {
+    pub fn evaluate(&self, expression: &Expression) -> ValueType {
+        let res = self.inner_eval(expression);
 
-        match res {
-            ValueType::Expression(e) => e.evaluate(),
-            _ => res,
-        }
+        res
     }
 
-    pub fn inner_eval(&self) -> ValueType {
-        match self {
+    pub fn inner_eval(&self, expression: &Expression) -> ValueType {
+        match expression {
             Expression::Equality { expression } => {
                 self.eval_binary(expression, |op, l, r| op.use_equality(l, r))
             }
@@ -70,17 +87,17 @@ impl Expression {
             }
 
             Expression::Unary { unary, expression } => {
-                let operand = expression.evaluate();
+                let operand = self.inner_eval(expression);
                 if operand.is_error() {
                     return operand;
                 }
                 unary.use_unary(operand)
             }
 
-            Expression::Group { expression } => expression.evaluate(),
+            Expression::Group { expression } => self.inner_eval(expression),
             Expression::Primary { expression } => expression.use_primary(),
             Expression::Command { command_token, expression } => {
-                        let exp = expression.evaluate();
+                        let exp = self.inner_eval(expression);
                         if exp.is_error(){
                             return exp
                         }
@@ -88,14 +105,35 @@ impl Expression {
 
 
             },
+            Expression::Var { variable, value } => {
+                if let Some(value) = value {
+                    let evaluated_value: ValueType = self.inner_eval(value);
+                    if evaluated_value.is_error() {
+                        return evaluated_value;
+                    }
+                    ValueType::Variable{name: variable.lexeme.clone(), value: Box::new(evaluated_value), line: variable.line}
+                } else {
+                    ValueType::Variable{name: variable.lexeme.clone(), value: Box::new(ValueType::Nil), line: variable.line}
+                }
+            },
+            Expression::Identifier { token } => {
+                let name = token.lexeme.clone();
+                 if let Some(value) = self.variables.get(&name) {
+                    value.clone()
+                } else {
+                    ValueType::Error {
+                        line: token.line,
+                        message: format!("Undefined variable '{}'", name)
+                }
+            }
         }
-    }
+    }}
     pub fn eval_binary<F>(&self, expression: &BinaryExpression, f: F) -> ValueType
     where
         F: Fn(&Token, ValueType, ValueType) -> ValueType,
     {
-        let left = expression.left.evaluate();
-        let right = expression.right.evaluate();
+        let left = self.inner_eval(&expression.left);
+        let right = self.inner_eval(&expression.right);
         if left.is_error() {
             return left
         }

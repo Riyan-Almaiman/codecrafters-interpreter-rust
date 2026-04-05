@@ -235,16 +235,31 @@ impl Token {
         let op = match self.token_type {
             TokenType::BANG_EQUAL => &self.lexeme,
             TokenType::EQUAL_EQUAL => &self.lexeme,
+            TokenType::EQUAL => &self.lexeme,
 
             _ => return false,
+
         };
 
         true
     }
     pub fn use_equality(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
+ 
         match self.token_type {
             TokenType::BANG_EQUAL => ValueType::Boolean(first_arg != second_arg),
             TokenType::EQUAL_EQUAL => ValueType::Boolean(first_arg == second_arg),
+            TokenType::EQUAL => {
+                    if !first_arg.is_variable() {
+                        return ValueType::Error{message: "Invalid variable assignment.".to_string(), line: self.line}
+                    }
+                    let value = if second_arg.is_variable() {
+                        second_arg.get_variable_value()
+                    } else {
+                        &second_arg
+                    };
+                  return ValueType::Variable{name: first_arg.get_variable_name().to_string(), value: Box::new(value.clone()), line: self.line}
+
+            },
             _ => panic!("not a equality"),
         }
     }
