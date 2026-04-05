@@ -50,18 +50,16 @@ fn main() {
             if scanner.tokens.is_empty() {
                 std::process::exit(65);
             }
-       
-          
+
             let tokens = &scanner.tokens;
             let mut expressions = ExpressionTree::new(tokens);
             let expression = expressions.parse_expression();
-      
+
             match expression {
                 Ok(expr) => {
                     println!("{}", expr.format_expression());
                 }
                 Err(err) => {
-
                     eprintln!("{}", err.format());
                     std::process::exit(65);
                 }
@@ -103,32 +101,26 @@ fn main() {
         "run" => {
             let scanner = Scanner::new(&file_contents).scan();
 
-            if &scanner.tokens.len() < &1 {
-                std::process::exit(65);
-            }
-            if scanner.errors.len() > 0 {
+            if !scanner.errors.is_empty() {
                 for e in scanner.errors {
                     eprintln!("{e}");
                 }
                 std::process::exit(65);
             }
-            let expressions = ExpressionTree::new(&scanner.tokens).parse();
-            if expressions.is_err() {
-                std::process::exit(65);
-            }
-            match expressions {
+
+            let mut tree = ExpressionTree::new(&scanner.tokens);
+            match tree.parse() {
+                Ok(statements) => {
+                    for stmt in statements {
+                        if let Err(e) = program.execute(&stmt) {
+                            eprintln!("{}", e.to_string());
+                            std::process::exit(70);
+                        }
+                    }
+                }
                 Err(err) => {
                     eprintln!("{}", err.format());
                     std::process::exit(65);
-                }
-                _ => (),
-            }
-            let statements = expressions.unwrap();
-
-            for stmt in statements {
-                if let Err(e) = program.execute(&stmt) {
-                    eprintln!("{}", e.to_string());
-                    std::process::exit(70);
                 }
             }
         }

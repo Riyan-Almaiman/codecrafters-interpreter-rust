@@ -1,2 +1,7 @@
-var foo = 0;
-while (foo < 3) print foo = foo + 1;
+var world = 0;
+for (; world < 776; world = world + 1) print world;
+
+for (var foo = 0; foo < 2;) {
+  print foo;
+  foo = foo + 1;
+}

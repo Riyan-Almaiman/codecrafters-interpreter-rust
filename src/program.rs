@@ -27,8 +27,47 @@ impl Program {
     }
     pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
         match statement {
-            Statement::While { condition, body } => {
+            Statement::For {
+                initializer,
+                condition,
+                increment,
+                body,
+            } => {
+                self.scopes.push(Variables {
+                    variables: HashMap::new(),
+                });
 
+                if let Some(init) = initializer {
+                    self.execute(init)?;
+                }
+
+                loop {
+                    if let Some(cond) = condition {
+                        let cond_val = self.evaluate(cond)?;
+                        if !cond_val.get_bool() {
+                            break;
+                        }
+                    }
+
+                    let signal = self.execute(body)?;
+                    match signal {
+                        Signal::Break => break,
+                        Signal::Return(_) => {
+                            self.scopes.pop();
+                            return Ok(signal);
+                        }
+                        _ => {}
+                    }
+
+                    if let Some(inc) = increment {
+                        self.evaluate(inc)?;
+                    }
+                }
+
+                self.scopes.pop();
+                Ok(Signal::None)
+            }
+            Statement::While { condition, body } => {
                 while self.evaluate(condition)?.get_bool() {
                     let signal = self.execute(body)?;
                     match signal {
@@ -39,7 +78,7 @@ impl Program {
                 }
                 Ok(Signal::None)
             }
-    Statement::If {
+            Statement::If {
                 condition,
                 then_branch,
                 else_branch,

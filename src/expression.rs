@@ -4,7 +4,7 @@ use core::panic;
 use std::{iter::Peekable, slice::Iter};
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
 
-pub struct BinaryExpression <'a> {
+pub struct BinaryExpression<'a> {
     pub left: Box<Expression<'a>>,
     pub operator: &'a Token,
     pub right: Box<Expression<'a>>,
@@ -25,8 +25,14 @@ pub enum Statement<'a> {
     },
     While {
         condition: Expression<'a>,
-        body: Box<Statement<'a>>,  
-    }
+        body: Box<Statement<'a>>,
+    },
+    For {
+        initializer: Option<Box<Statement<'a>>>,
+        condition: Option<Expression<'a>>,
+        increment: Option<Expression<'a>>,
+        body: Box<Statement<'a>>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
@@ -173,6 +179,8 @@ impl<'a> ExpressionTree<'a> {
     fn declaration(&mut self) -> Result<Statement<'a>, ParseError<'a>> {
         if self.match_token(TokenType::VAR) {
             self.var_declaration()
+        } else if self.match_token(TokenType::FOR) {
+            self.for_statement()
         } else if self.match_token(TokenType::IF) {
             self.if_statement()
         } else if self.match_token(TokenType::WHILE) {
@@ -184,6 +192,54 @@ impl<'a> ExpressionTree<'a> {
         } else {
             self.expression_statement()
         }
+    }
+    fn for_statement(&mut self) -> Result<Statement<'a>, ParseError<'a>> {
+        self.consume(TokenType::LEFT_PAREN, "Expect '(' after 'for'.")?;
+
+        let initializer = if self.match_token(TokenType::SEMICOLON) {
+            None
+        } else if self.match_token(TokenType::VAR) {
+            let name = self.consume(TokenType::IDENTIFIER, "Expect variable name.")?;
+            let mut init = None;
+            if self.match_token(TokenType::EQUAL) {
+                init = Some(self.expression()?);
+            }
+            self.consume(
+                TokenType::SEMICOLON,
+                "Expect ';' after variable declaration.",
+            )?;
+            Some(Box::new(Statement::Var {
+                name,
+                initializer: init,
+            }))
+        } else {
+            let expr = self.expression()?;
+            self.consume(TokenType::SEMICOLON, "Expect ';' after expression.")?;
+            Some(Box::new(Statement::Expression(expr)))
+        };
+
+        let condition = if !self.match_token(TokenType::SEMICOLON) {
+            Some(self.expression()?)
+        } else {
+            None
+        };
+        self.consume(TokenType::SEMICOLON, "Expect ';' after loop condition.")?;
+
+let increment = if !self.match_token(TokenType::RIGHT_PAREN) {
+    let expr = self.expression()?;
+    self.consume(TokenType::RIGHT_PAREN, "Expect ')' after for clauses.")?;
+    Some(expr)
+} else {
+    None
+};
+        let body = Box::new(self.declaration()?);
+
+        Ok(Statement::For {
+            initializer,
+            condition,
+            increment,
+            body,
+        })
     }
     fn while_statement(&mut self) -> Result<Statement<'a>, ParseError<'a>> {
         self.consume(TokenType::LEFT_PAREN, "Expect '(' after 'while'.")?;
@@ -329,7 +385,7 @@ impl<'a> ExpressionTree<'a> {
             });
         }
 
-     panic!("primary panic")
+        panic!("primary panic")
     }
 
     pub fn equality(&mut self) -> Result<Expression<'a>, ParseError<'a>> {
@@ -405,7 +461,6 @@ impl<'a> ExpressionTree<'a> {
     }
     pub fn get_next(&mut self) -> &'a Token {
         if let Some((_, token)) = self.tokens.next() {
-            
             self.previous = Some(token);
             token
         } else {
