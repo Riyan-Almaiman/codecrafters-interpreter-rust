@@ -136,7 +136,6 @@ impl Program {
     {
         let left = self.inner_eval(&expression.left);
         let right = self.inner_eval(&expression.right);
-        println!("left: {:?}, right: {:?}", left, right);
         if left.is_error() {
             return left
         }
