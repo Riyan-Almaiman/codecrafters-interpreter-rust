@@ -138,10 +138,8 @@ impl<'a> ExpressionTree<'a> {
         }
     }
     pub fn parse(mut self) -> Result<Vec<Expression>, ParseError> {
-        eprintln!("starting parse with tokens: {:?}", self.tokens);
         while !self.is_empty() && self.peek().token_type != TokenType::EOF {
             let exp = self.declaration()?;
-            eprintln!("parsed expression: {:?}", exp);
 
                 self.expressions.push(exp);
 
@@ -290,10 +288,14 @@ pub fn var(&mut self) -> Result<Expression, ParseError> {
         
         if !self.is_empty() && self.peek().token_type == TokenType::EQUAL {
             self.get_next(); 
-            let value = self.comparison()?;
+            let value = self.comparison();
+            let value = match value {
+                Ok(v) => Some(v),
+                Err(err) => None,
+            };
             return Ok(Expression::Var {
                 variable: identifier_token,
-                value: Some(Box::new(value)),
+                value: value.map(Box::new),
             });
         } else {
             return Err(ParseError {
