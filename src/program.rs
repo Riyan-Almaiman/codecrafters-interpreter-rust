@@ -19,7 +19,7 @@ impl Program {
             let res = self.evaluate(expr);
             if res.is_error() {
                 eprintln!("{}", res.to_string());
-                std::process::exit(70); 
+                std::process::exit(65); 
             }
         }
         Statement::Print(expr) => {
