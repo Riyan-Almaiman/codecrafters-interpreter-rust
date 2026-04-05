@@ -42,82 +42,66 @@ impl ValueType {
 }
 
 impl Program {
-    pub fn evaluate(&mut self, expression: &Expression) -> ValueType {
+   pub fn evaluate(&mut self, expression: &Expression) -> Result<ValueType, ValueType> {
         match expression {
             Expression::Binary(binary) => {
-                let left = self.evaluate(&binary.left);
-                if left.is_error() {
-                    return left;
-                }
-
-                let right = self.evaluate(&binary.right);
-                if right.is_error() {
-                    return right;
-                }
+                let left = self.evaluate(&binary.left)?; 
+                let right = self.evaluate(&binary.right)?;
 
                 let op = &binary.operator;
+                
+                let result = if op.is_equality() {
+                    op.use_equality(left, right)
+                } else if op.is_comparison() {
+                    op.use_comparison(left, right)
+                } else if op.is_term() {
+                    op.use_term(left, right)
+                } else if op.is_factor() {
+                    op.use_factor(left, right)
+                } else {
+                    ValueType::Error {
+                        line: op.line,
+                        message: "Unknown binary operator".into(),
+                    }
+                };
 
-                if op.is_equality() {
-                    return op.use_equality(left, right);
-                }
-                if op.is_comparison() {
-                    return op.use_comparison(left, right);
-                }
-                if op.is_term() {
-                    return op.use_term(left, right);
-                }
-                if op.is_factor() {
-                    return op.use_factor(left, right);
-                }
-
-                ValueType::Error {
-                    line: op.line,
-                    message: "Unknown binary operator".into(),
-                }
+                if result.is_error() { Err(result) } else { Ok(result) }
             }
 
             Expression::Unary { operator, right } => {
-                let operand = self.evaluate(right);
-                if operand.is_error() {
-                    return operand;
-                }
-                operator.use_unary(operand)
+                let operand = self.evaluate(right)?;
+                let result = operator.use_unary(operand);
+                if result.is_error() { Err(result) } else { Ok(result) }
             }
 
-            Expression::Literal(value) => value.clone(),
+            Expression::Literal(value) => Ok(value.clone()),
 
             Expression::Grouping(expr) => self.evaluate(expr),
 
             Expression::Variable(token) => {
                 for scope in self.scopes.iter().rev() {
                     if let Some(val) = scope.variables.get(&token.lexeme) {
-                        return val.clone();
+                        return Ok(val.clone());
                     }
                 }
-
-                ValueType::Error {
+                Err(ValueType::Error {
                     line: token.line,
                     message: format!("Undefined variable '{}'.", token.lexeme),
-                }
+                })
             }
 
             Expression::Assignment { name, value } => {
-                let val = self.evaluate(value);
-                if val.is_error() {
-                    return val;
-                }
-
+                let val = self.evaluate(value)?;
                 for scope in self.scopes.iter_mut().rev() {
                     if scope.variables.contains_key(&name.lexeme) {
                         scope.variables.insert(name.lexeme.clone(), val.clone());
-                        return val;
+                        return Ok(val);
                     }
                 }
-
-                ValueType::Error {
+                Err(ValueType::Error {
                     line: name.line,
                     message: format!("Undefined variable '{}'.", name.lexeme),
-                }
+                })
             }
         }
     }

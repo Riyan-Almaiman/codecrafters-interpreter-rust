@@ -1,7 +1,15 @@
 use std::collections::HashMap;
 
-use crate::{evaluator::ValueType, expression::{Expression, ExpressionTree, Statement}};
-
+use crate::{
+    evaluator::ValueType,
+    expression::{Expression, ExpressionTree, Statement},
+};
+pub enum Signal {
+    None,
+    Return(ValueType),
+    Break,
+    Continue,
+}
 pub struct Variables {
     pub variables: HashMap<String, ValueType>,
 }
@@ -17,47 +25,54 @@ impl Program {
             }],
         }
     }
-  pub fn execute(&mut self, statement: &Statement) {
-    match statement {
-        Statement::Block(statements) => {
-                                self.scopes.push(Variables { variables: HashMap::new() });
-
-                for stmt in statements {
-                    self.execute(stmt);
-
+    pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
+        match statement {
+            Statement::If {
+                condition,
+                then_branch,
+            } => {
+                // .evaluate should now return Result<ValueType, ValueType> to use ?
+                if self.evaluate(condition)?.get_bool() {
+                    return self.execute(then_branch);
+                }
+                Ok(Signal::None)
+            }
+            Statement::Block(statements) => {
+                self.scopes.push(Variables {
+                    variables: HashMap::new(),
+                });
+                for s in statements {
+                    let signal = self.execute(s)?;
+                    if !matches!(signal, Signal::None) {
+                        self.scopes.pop();
+                        return Ok(signal);
+                    }
                 }
                 self.scopes.pop();
+                Ok(Signal::None)
             }
-        Statement::Expression(expr) => {
-            let res = self.evaluate(expr);
-            if res.is_error() {
-                eprintln!("{}", res.to_string());
-                std::process::exit(70); 
+            Statement::Print(expr) => {
+                let value = self.evaluate(expr)?;
+                println!("{}", value.to_string());
+                Ok(Signal::None)
             }
-        }
-        Statement::Print(expr) => {
-            let value = self.evaluate(expr);
-            if value.is_error() {
-                eprintln!("{}", value.to_string());
-                std::process::exit(70);
+            Statement::Expression(expr) => {
+                self.evaluate(expr)?;
+                Ok(Signal::None)
             }
-            println!("{}", value.to_string());
-        }
-        Statement::Var { name, initializer } => {
-            let value = if let Some(init) = initializer {
-                self.evaluate(init)
-            } else {
-                ValueType::Nil
-            };
-
-            if value.is_error() {
-                eprintln!("{}", value.to_string());
-                std::process::exit(70);
+            Statement::Var { name, initializer } => {
+                let value = if let Some(init) = initializer {
+                    self.evaluate(init)?
+                } else {
+                    ValueType::Nil
+                };
+                self.scopes
+                    .last_mut()
+                    .unwrap()
+                    .variables
+                    .insert(name.lexeme.clone(), value);
+                Ok(Signal::None)
             }
-            
-            self.scopes.last_mut().unwrap().variables.insert(name.lexeme.clone(), value);
         }
     }
 }
-}
-

@@ -18,6 +18,10 @@ pub enum Statement {
         initializer: Option<Expression>,
     },
     Block(Vec<Statement>),
+    If {
+        condition: Expression,
+        then_branch: Box<Statement>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, PartialOrd)]
@@ -149,6 +153,8 @@ impl<'a> ExpressionTree<'a> {
     fn declaration(&mut self) -> Result<Statement, ParseError> {
         if self.match_token(TokenType::VAR) {
             self.var_declaration()
+        } else if self.match_token(TokenType::IF) {
+            self.if_statement() // New method
         } else if self.match_token(TokenType::LEFT_BRACE) {
             Ok(Statement::Block(self.block()?))
         } else if self.match_token(TokenType::PRINT) {
@@ -156,6 +162,19 @@ impl<'a> ExpressionTree<'a> {
         } else {
             self.expression_statement()
         }
+    }
+
+    fn if_statement(&mut self) -> Result<Statement, ParseError> {
+        self.consume(TokenType::LEFT_PAREN, "Expect '(' after 'if'.")?;
+        let condition = self.expression()?;
+        self.consume(TokenType::RIGHT_PAREN, "Expect ')' after if condition.")?;
+
+        let then_branch = Box::new(self.declaration()?);
+
+        Ok(Statement::If {
+            condition,
+            then_branch,
+        })
     }
     fn block(&mut self) -> Result<Vec<Statement>, ParseError> {
         let mut statements = Vec::new();

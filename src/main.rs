@@ -88,11 +88,13 @@ fn main() {
                 Ok(expr) => {
                     let mut program = Program::new();
                     let result = program.evaluate(&expr);
-                    if result.is_error() {
-                        eprintln!("{}", result.to_string());
-                        std::process::exit(70);
+                    match result {
+                        Ok(value) => println!("{}", value.to_string()),
+                        Err(err) => {
+                            eprintln!("{}", err.to_string());
+                            std::process::exit(70);
+                        }
                     }
-                    println!("{}", result.to_string());
                 }
                 Err(err) => {
                     eprintln!("{}", err.format());
