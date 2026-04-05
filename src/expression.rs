@@ -225,13 +225,13 @@ impl<'a> ExpressionTree<'a> {
         };
         self.consume(TokenType::SEMICOLON, "Expect ';' after loop condition.")?;
 
-let increment = if !self.match_token(TokenType::RIGHT_PAREN) {
-    let expr = self.expression()?;
-    self.consume(TokenType::RIGHT_PAREN, "Expect ')' after for clauses.")?;
-    Some(expr)
-} else {
-    None
-};
+        let increment = if !self.match_token(TokenType::RIGHT_PAREN) {
+            let expr = self.expression()?;
+            self.consume(TokenType::RIGHT_PAREN, "Expect ')' after for clauses.")?;
+            Some(expr)
+        } else {
+            None
+        };
         let body = Box::new(self.declaration()?);
 
         Ok(Statement::For {
