@@ -28,31 +28,30 @@ fn main() {
         String::new()
     });
 
-    let  scanner = Scanner::new(&file_contents).scan();
-  
+    let scanner = Scanner::new(&file_contents).scan();
+
     if &scanner.tokens.len() < &1 {
         std::process::exit(65);
     }
     let mut program = Program::new();
     match command.as_str() {
         "tokenize" => {
-        
             for token in &scanner.tokens {
                 println!("{}", token.to_string());
             }
-           if scanner.errors.len() > 0 {
-        for e in scanner.errors {
-            eprintln!("{e}");
-        }
-        std::process::exit(65);
-    }
-        }
-        "parse" => {
-                if scanner.errors.len() > 0 {
+            if scanner.errors.len() > 0 {
                 for e in scanner.errors {
                     eprintln!("{e}");
                 }
-                std::process::exit(65); 
+                std::process::exit(65);
+            }
+        }
+        "parse" => {
+            if scanner.errors.len() > 0 {
+                for e in scanner.errors {
+                    eprintln!("{e}");
+                }
+                std::process::exit(65);
             }
             if &scanner.tokens.len() < &1 {
                 std::process::exit(65);
@@ -66,11 +65,10 @@ fn main() {
                     for expr in exprs {
                         match expr {
                             expression::Statement::Expression(expression) => {
-                                  println!("{}", expression.format_expression());
-                            },
+                                println!("{}", expression.format_expression());
+                            }
                             _ => (),
                         }
-                      
                     }
                 }
                 Err(err) => {
@@ -80,24 +78,29 @@ fn main() {
             }
         }
         "evaluate" => {
-                if scanner.errors.len() > 0 {
+            if scanner.errors.len() > 0 {
                 for e in scanner.errors {
                     eprintln!("{e}");
                 }
-                std::process::exit(65); 
+                std::process::exit(65);
             }
-            let expressions = ExpressionTree::new(&scanner.tokens).parse();
-       
-            match expressions {
+            let mut tree = ExpressionTree::new(&scanner.tokens);
+            let expression = tree.parse_expression();
+
+            match expression {
+                Ok(expr) => {
+                    let mut program = Program::new();
+                    let result = program.evaluate(&expr);
+                    if result.is_error() {
+                        eprintln!("{}", result.to_string());
+                        std::process::exit(70);
+                    }
+                    println!("{}", result.to_string());
+                }
                 Err(err) => {
                     eprintln!("{}", err.format());
-                    std::process::exit(70);
+                    std::process::exit(65);
                 }
-                _ => (),
-            }
-            for expression in expressions.unwrap() {
-                program.execute(&expression);
-             
             }
         }
         "run" => {
@@ -105,9 +108,9 @@ fn main() {
                 for e in scanner.errors {
                     eprintln!("{e}");
                 }
-                std::process::exit(65); 
+                std::process::exit(65);
             }
-               let expressions = ExpressionTree::new(&scanner.tokens).parse();
+            let expressions = ExpressionTree::new(&scanner.tokens).parse();
             if expressions.is_err() {
                 std::process::exit(65);
             }
@@ -121,11 +124,8 @@ fn main() {
             let expressions = expressions.unwrap();
 
             for expression in expressions {
-
                 program.execute(&expression);
-           
             }
-
         }
         _ => {
             eprintln!("Unknown command: {}", command);

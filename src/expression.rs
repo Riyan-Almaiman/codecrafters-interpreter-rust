@@ -89,6 +89,9 @@ impl<'a> ExpressionTree<'a> {
         }
     }
 
+    pub fn parse_expression(&mut self) -> Result<Expression, ParseError> {
+        self.expression()
+    }
 
     fn match_token(&mut self, t_type: TokenType) -> bool {
         if !self.is_empty() && self.peek().token_type == t_type {
