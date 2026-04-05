@@ -244,7 +244,7 @@ impl Token {
         true
     }
     pub fn use_equality(&self, first_arg: ValueType, second_arg: ValueType) -> ValueType {
- 
+   
         match self.token_type {
             TokenType::BANG_EQUAL => ValueType::Boolean(first_arg != second_arg),
             TokenType::EQUAL_EQUAL => ValueType::Boolean(first_arg == second_arg),

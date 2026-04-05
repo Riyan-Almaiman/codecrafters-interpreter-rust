@@ -58,7 +58,8 @@ impl ValueType {
             ValueType::Error { line, message } => {
                     format!("{}\n[line {}]", message, line)
             }
-            _ => panic!("not a string value {:?}", self),
+            ValueType::Variable { name, value, line }=> value.to_string(),
+            _=> panic!("cannot convert to string"),
         }
     }
 
@@ -120,7 +121,7 @@ impl Program {
             Expression::Identifier { token } => {
                 let name = token.lexeme.clone();
                  if let Some(value) = self.variables.get(&name) {
-                    value.clone()
+                   ValueType::Variable{name: name.clone(), value: Box::new(value.clone()), line: token.line}
                 } else {
                     ValueType::Error {
                         line: token.line,
@@ -135,6 +136,7 @@ impl Program {
     {
         let left = self.inner_eval(&expression.left);
         let right = self.inner_eval(&expression.right);
+        println!("left: {:?}, right: {:?}", left, right);
         if left.is_error() {
             return left
         }

@@ -1,1 +1,3 @@
-"hello
+var quz;
+quz = 1;
+print quz;
