@@ -1,7 +1,5 @@
 use crate::evaluator::ValueType;
-use crate::expression::{BinaryExpression, ParseError};
-use std::cmp::{Ordering, PartialEq, PartialOrd};
-use std::num::{ParseFloatError, ParseIntError};
+use std::cmp::{ PartialEq, PartialOrd};
 use std::ops::Add;
 
 #[derive(Debug, Clone, PartialEq, PartialOrd)]
@@ -67,7 +65,6 @@ pub struct Token {
     pub literal: String,
     pub line: usize,
 }
-pub struct ComparisonResult {}
 impl NumberType {
     pub fn to_string(&self) -> String {
         match self {
@@ -132,12 +129,6 @@ impl Token {
         }
     }
 
-    pub fn get_number(&self) -> NumberType {
-        match &self.token_type {
-            TokenType::NUMBER(num) => num.clone(),
-            _ => panic!("not a number"),
-        }
-    }
     pub fn get_value_type_literal(&self) -> ValueType {
         match &self.token_type {
             TokenType::NUMBER(num) => ValueType::Number(num.clone()),
@@ -170,27 +161,7 @@ impl Token {
             _ => TokenType::IDENTIFIER,
         }
     }
-    // pub fn eval(&self, first: ValueType, second: Option<ValueType>) -> ValueType {
-    //     if self.is_equality() {
-    //         return self.use_equality(first, second.unwrap())
-    //     }
-    //     if self.is_comparison(){
-    //         return self.use_comparison(first, second.unwrap())
-    //     }
-    //     if self.is_term() {
-    //         return self.use_term(first, second.unwrap())
-    //     }
-    //     if self.is_factor() {
-    //         return self.use_factor(first, second.unwrap())
-    //     }
-    //     if self.is_unary() {
-    //         return self.use_unary(first)
-    //     }
-    //     if self.is_primary() {
-    //        return  self.use_primary()
-    //     }
-    //     panic!()
-    // }
+
     pub fn is_primary(&self) -> bool {
         let op = match self.token_type {
             TokenType::NUMBER(_) => &self.lexeme,
@@ -204,16 +175,7 @@ impl Token {
         true
     }
   
-    pub fn use_primary(&self) -> ValueType {
-        match &self.token_type {
-            TokenType::NUMBER(n) => ValueType::Number(n.clone()),
-            TokenType::STRING => ValueType::String(self.literal.clone()),
-            TokenType::TRUE => ValueType::Boolean(true),
-            TokenType::FALSE => ValueType::Boolean(false),
-            TokenType::NIL => ValueType::Nil,
-            _ => panic!("not a literal type"),
-        }
-    }
+
     pub fn is_unary(&self) -> bool {
         let op = match self.token_type {
             TokenType::MINUS => &self.lexeme,

@@ -27,6 +27,18 @@ impl Program {
     }
     pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
         match statement {
+            Statement::While { condition, body } => {
+
+                while self.evaluate(condition)?.get_bool() {
+                    let signal = self.execute(body)?;
+                    match signal {
+                        Signal::Break => break,
+                        Signal::Continue => continue,
+                        _ => {}
+                    }
+                }
+                Ok(Signal::None)
+            }
     Statement::If {
                 condition,
                 then_branch,

@@ -6,10 +6,8 @@ use crate::evaluator::ValueType;
 use crate::expression::ExpressionTree;
 use crate::program::Program;
 use crate::scanner::Scanner;
-mod commands;
 mod evaluator;
 mod expression;
-mod operators;
 mod program;
 mod scanner;
 mod token;
@@ -22,20 +20,20 @@ fn main() {
 
     let command = &args[1];
     let filename = &args[2];
-    let mut exit_code = 0;
+    let exit_code = 0;
     let file_contents = fs::read_to_string(filename).unwrap_or_else(|_| {
         eprintln!("Failed to read file {}", filename);
         String::new()
     });
 
-    let scanner = Scanner::new(&file_contents).scan();
-
-    if &scanner.tokens.len() < &1 {
-        std::process::exit(65);
-    }
     let mut program = Program::new();
     match command.as_str() {
         "tokenize" => {
+            let scanner = Scanner::new(&file_contents).scan();
+
+            if &scanner.tokens.len() < &1 {
+                std::process::exit(65);
+            }
             for token in &scanner.tokens {
                 println!("{}", token.to_string());
             }
@@ -47,30 +45,34 @@ fn main() {
             }
         }
         "parse" => {
-            if scanner.errors.len() > 0 {
-                for e in scanner.errors {
-                    eprintln!("{e}");
-                }
+            let scanner = Scanner::new(&file_contents).scan();
+
+            if scanner.tokens.is_empty() {
                 std::process::exit(65);
             }
-            if &scanner.tokens.len() < &1 {
-                std::process::exit(65);
-            }
-            let expressions = ExpressionTree::new(&scanner.tokens).parse_expression();
-            if expressions.is_err() {
-                std::process::exit(65);
-            }
-            match expressions {
+       
+          
+            let tokens = &scanner.tokens;
+            let mut expressions = ExpressionTree::new(tokens);
+            let expression = expressions.parse_expression();
+      
+            match expression {
                 Ok(expr) => {
                     println!("{}", expr.format_expression());
                 }
                 Err(err) => {
+
                     eprintln!("{}", err.format());
                     std::process::exit(65);
                 }
             }
         }
         "evaluate" => {
+            let scanner = Scanner::new(&file_contents).scan();
+
+            if &scanner.tokens.len() < &1 {
+                std::process::exit(65);
+            }
             if scanner.errors.len() > 0 {
                 for e in scanner.errors {
                     eprintln!("{e}");
@@ -99,6 +101,11 @@ fn main() {
             }
         }
         "run" => {
+            let scanner = Scanner::new(&file_contents).scan();
+
+            if &scanner.tokens.len() < &1 {
+                std::process::exit(65);
+            }
             if scanner.errors.len() > 0 {
                 for e in scanner.errors {
                     eprintln!("{e}");
