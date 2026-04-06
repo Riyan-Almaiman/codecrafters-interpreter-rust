@@ -130,15 +130,9 @@ impl Resolver {
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
 
-                self.begin_scope();
-                for param in parameters {
-                    self.declare(&param.lexeme);
-                    self.define(&param.lexeme);
-                }
                 for stmt in body {
                     self.resolve_statement(stmt);
                 }
-                self.end_scope();
             }
             _ => {}
         }
