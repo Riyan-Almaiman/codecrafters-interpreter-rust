@@ -125,7 +125,16 @@ impl Resolver {
                 self.resolve_expression(condition);
                 self.resolve_statement_internal(body);
             }
+            Statement::Class { name, body }=> {
+                self.declare(&name.lexeme);
+                self.define(&name.lexeme);
 
+                self.begin_scope();
+                for stmt in body {
+                    self.resolve_statement(stmt);
+                }
+                self.end_scope();
+            }
             _ => {}
         }
     }

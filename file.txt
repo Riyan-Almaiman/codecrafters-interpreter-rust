@@ -1,11 +1,8 @@
-var start = clock();
-
-var sum = 0;
-for (var i = 0; i < 10000000; i = i + 1) {
-  sum = sum + i;
+{
+  // Class declaration inside blocks should work
+  class Dinosaur {}
+  print "Inside block: Dinosaur exists";
+  print Dinosaur;
 }
-
-var end = clock();
-
-print sum;
-print end - start;
+print "Accessing out-of-scope class:";
+print Dinosaur; // expect runtime error
