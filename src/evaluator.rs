@@ -97,6 +97,8 @@ impl Expression {
                 match val {
                     Some(val) => Ok(val),
                     None => Err(ValueType::Error {
+
+                        
                         line: token.line,
                         message: format!("Undefined variable '{}'.", token.lexeme),
                     }),

@@ -166,6 +166,17 @@ impl Resolver {
                 }
                 self.resolve_local(*id, &token.lexeme);
             }
+            Expression::This { keyword, id } => {
+                if matches!(self.current_function, FunctionType::None) {
+                    eprintln!(
+                        "[line {}] Error at 'this': Can't use 'this' outside of a class.",
+                        keyword.line
+                    );
+                    std::process::exit(65);
+                }
+
+                self.resolve_local(*id, "this");
+            }
             Expression::Get { object, .. } => {
                 self.resolve_expression(object);
             }
