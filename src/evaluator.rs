@@ -118,7 +118,7 @@ impl Expression {
                 caller, arguments, ..
             } => {
                 let callee = caller.evaluate(program)?;
-
+            
                 let mut args = Vec::new();
                 for arg in arguments {
                     args.push(arg.evaluate(program)?);
@@ -133,7 +133,12 @@ impl Expression {
                         )));
                     }
                     function.call(program, args)
-                } else {
+                } else if let ValueType::Class { class } = callee {
+                
+                    class.call(program, args)
+                }
+                
+                 else {
                     Err(ValueType::String("Can only call functions.".to_string()))
                 }
             }
