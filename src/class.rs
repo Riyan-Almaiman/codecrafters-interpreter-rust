@@ -25,7 +25,7 @@ impl Callable for Class {
         })
     }
     fn format_name(&self) -> String {
-        format!("<{}>", self.name)
+        format!("{}", self.name)
     }
 
 }
