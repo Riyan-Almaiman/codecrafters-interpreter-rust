@@ -20,6 +20,30 @@ impl Resolver {
     }
     fn resolve_statement_internal(&mut self, stmt: &Statement) {
         match stmt {
+            Statement::For {
+                initializer,
+                condition,
+                increment,
+                body,
+            } => {
+                self.begin_scope();
+
+                if let Some(init) = initializer {
+                    self.resolve_statement_internal(init);
+                }
+
+                if let Some(cond) = condition {
+                    self.resolve_expression(cond);
+                }
+
+                if let Some(inc) = increment {
+                    self.resolve_expression(inc);
+                }
+
+                self.resolve_statement_internal(body);
+
+                self.end_scope();
+            }
             Statement::Var { name, initializer } => {
                 self.declare(&name.lexeme);
                 if let Some(init) = initializer {

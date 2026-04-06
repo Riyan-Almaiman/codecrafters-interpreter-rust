@@ -1,13 +1,11 @@
-var variable = "global";
+var a = 1;
 
 {
   fun f() {
-    print variable;
+    a = 2;
   }
 
   f();
-
-  var variable = "local";
-
-  f();
 }
+
+print a;
