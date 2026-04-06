@@ -61,7 +61,7 @@ pub enum Expression {
         value: Box<Expression>,
         id: usize,
     },
-    Variable{
+    Variable {
         token: Token,
         id: usize,
     },
@@ -77,6 +77,15 @@ pub enum Expression {
     },
     Literal(ValueType),
     Grouping(Box<Expression>),
+    Get {
+        object: Box<Expression>,
+        name: Token,
+    },
+    Set {
+        object: Box<Expression>,
+        name: Token,
+        value: Box<Expression>,
+    },
 }
 //(-93 + 56) * (54 * 52) / (58 + 42)
 //(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
@@ -139,6 +148,22 @@ impl Expression {
                     .collect::<Vec<_>>()
                     .join(" ");
                 format!("(call {} {})", caller.format_expression(), args)
+            }
+            Expression::Get { object, name } => {
+                format!("(. {} {})", object.format_expression(), name.lexeme)
+            }
+
+            Expression::Set {
+                object,
+                name,
+                value,
+            } => {
+                format!(
+                    "(= (. {} {}) {})",
+                    object.format_expression(),
+                    name.lexeme,
+                    value.format_expression()
+                )
             }
         }
     }
@@ -215,7 +240,7 @@ impl<'a> ExpressionTree<'a> {
         if self.match_token(TokenType::FUN) {
             return self.function("function");
         }
-          if self.match_token(TokenType::CLASS) {
+        if self.match_token(TokenType::CLASS) {
             return self.class_declaration("class");
         }
         if self.match_token(TokenType::VAR) {
@@ -229,7 +254,7 @@ impl<'a> ExpressionTree<'a> {
         if self.match_token(TokenType::FOR) {
             return self.for_statement();
         }
-      
+
         if self.match_token(TokenType::IF) {
             return self.if_statement();
         }
@@ -249,7 +274,7 @@ impl<'a> ExpressionTree<'a> {
         self.expression_statement()
     }
     fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
-          let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
+        let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
 
         // self.consume(
         //     TokenType::LEFT_PAREN,
@@ -274,7 +299,11 @@ impl<'a> ExpressionTree<'a> {
         )?;
         let body = self.block()?;
 
-        Ok(Statement::Class { name, body , parameters: Vec::new() })
+        Ok(Statement::Class {
+            name,
+            body,
+            parameters: Vec::new(),
+        })
     }
     fn return_statement(&mut self) -> Result<Statement, ParseError> {
         let keyword = self.previous.clone().unwrap();
@@ -443,17 +472,30 @@ impl<'a> ExpressionTree<'a> {
             let equals = self.previous.clone().unwrap();
             let value = self.assignment()?;
 
-            if let Expression::Variable { token, id } = expr {
-                return Ok(Expression::Assignment {
-                    name: token,
-                    value: Box::new(value),
-                    id, 
-                });
+            match expr {
+                Expression::Variable { token, id } => {
+                    return Ok(Expression::Assignment {
+                        name: token,
+                        value: Box::new(value),
+                        id,
+                    });
+                }
+
+                Expression::Get { object, name } => {
+                    return Ok(Expression::Set {
+                        object,
+                        name,
+                        value: Box::new(value),
+                    });
+                }
+
+                _ => {
+                    return Err(ParseError {
+                        message: "Invalid assignment target.".to_string(),
+                        token: Some(equals),
+                    });
+                }
             }
-            return Err(ParseError {
-                message: "Invalid assignment target.".to_string(),
-                token: Some(equals),
-            });
         }
         Ok(expr)
     }
@@ -505,10 +547,7 @@ impl<'a> ExpressionTree<'a> {
             if next.token_type == TokenType::IDENTIFIER {
                 let id = self.counter;
                 self.counter += 1;
-                return Ok(Expression::Variable {
-                    token: next,
-                    id,
-                });
+                return Ok(Expression::Variable { token: next, id });
             }
 
             return Err(ParseError {
@@ -598,6 +637,12 @@ impl<'a> ExpressionTree<'a> {
         loop {
             if self.match_token(TokenType::LEFT_PAREN) {
                 expr = self.finish_call(expr)?;
+            } else if self.match_token(TokenType::DOT) {
+                let name = self.consume(TokenType::IDENTIFIER, "Expect property name after '.'")?;
+                expr = Expression::Get {
+                    object: Box::new(expr),
+                    name,
+                };
             } else {
                 break;
             }

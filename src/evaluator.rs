@@ -1,12 +1,13 @@
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::class::Class;
 use crate::environment::{EnvRef, Environment, Signal};
 use crate::expression::Expression;
-use crate::{class, function};
 use crate::program::Program;
 use crate::token::{NumberType, TokenType};
+use crate::{class, function};
 
 #[derive(Debug, Clone)]
 pub enum ValueType {
@@ -14,11 +15,19 @@ pub enum ValueType {
     String(String),
     Boolean(bool),
     Nil,
-    Error { line: usize, message: String },
+    Error {
+        line: usize,
+        message: String,
+    },
     Void,
     Callable(std::sync::Arc<dyn Callable>),
-    Class { class: std::sync::Arc<Class> },
-    Instance { class_name: String },
+    Class {
+        class: std::sync::Arc<Class>,
+    },
+    Instance {
+        class_name: String,
+        values: Rc<RefCell<HashMap<String, ValueType>>>,
+    },
 }
 pub trait Callable: std::fmt::Debug {
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType>;
@@ -69,7 +78,7 @@ impl ValueType {
             ValueType::Class { class } => {
                 format!("{}", class.name)
             }
-            ValueType::Instance { class_name } => {
+            ValueType::Instance { class_name, values } => {
                 format!("{} instance", class_name)
             }
             _ => panic!("cannot convert to string"),
@@ -81,7 +90,6 @@ impl Expression {
     pub fn evaluate(&self, program: &mut Program) -> Result<ValueType, ValueType> {
         match self {
             Expression::Variable { token, id } => {
-                
                 let val = if let Some(distance) = program.locals.get(&id) {
                     Environment::get_at(Rc::clone(&program.current), *distance, &token.lexeme)
                 } else {
@@ -95,7 +103,43 @@ impl Expression {
                     }),
                 }
             }
+            Expression::Get { object, name } => {
+                let obj = object.evaluate(program)?;
+                if let ValueType::Instance { class_name, values } = obj {
+                    let map = values.borrow();
 
+                    if let Some(val) = map.get(&name.lexeme) {
+                        Ok(val.clone())
+                    } else {
+                        Err(ValueType::Error {
+                            line: name.line,
+                            message: format!("Undefined property '{}'.", name.lexeme),
+                        })
+                    }
+                } else {
+                    Err(ValueType::Error {
+                        line: name.line,
+                        message: "Only instances have properties.".to_string(),
+                    })
+                }
+            }
+            Expression::Set {
+                object,
+                name,
+                value,
+            } => {
+                let obj = object.evaluate(program)?;
+                if let ValueType::Instance { values, .. } = obj {
+                    let val = value.evaluate(program)?;
+                    values.borrow_mut().insert(name.lexeme.clone(), val.clone());
+                    Ok(val)
+                } else {
+                    Err(ValueType::Error {
+                        line: name.line,
+                        message: "Only instances have fields.".to_string(),
+                    })
+                }
+            }
             Expression::Assignment { name, value, id } => {
                 let val = value.evaluate(program)?;
                 if let Some(distance) = program.locals.get(&id) {
@@ -118,7 +162,7 @@ impl Expression {
                 caller, arguments, ..
             } => {
                 let callee = caller.evaluate(program)?;
-            
+
                 let mut args = Vec::new();
                 for arg in arguments {
                     args.push(arg.evaluate(program)?);
@@ -134,11 +178,8 @@ impl Expression {
                     }
                     function.call(program, args)
                 } else if let ValueType::Class { class } = callee {
-                
                     class.call(program, args)
-                }
-                
-                 else {
+                } else {
                     Err(ValueType::String("Can only call functions.".to_string()))
                 }
             }
