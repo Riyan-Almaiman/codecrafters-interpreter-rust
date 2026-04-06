@@ -273,38 +273,28 @@ impl<'a> ExpressionTree<'a> {
 
         self.expression_statement()
     }
-    fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
-        let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
+fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
+    let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
 
-        // self.consume(
-        //     TokenType::LEFT_PAREN,
-        //     &format!("Expect '(' after {} name.", kind),
-        // )?;
-        //let mut parameters = Vec::new();
+    self.consume(
+        TokenType::LEFT_BRACE,
+        "Expect '{' before class body.",
+    )?;
 
-        // if !self.check(TokenType::RIGHT_PAREN) {
-        //     loop {
-        //         parameters.push(self.consume(TokenType::IDENTIFIER, "Expect parameter name.")?);
+    let mut methods = Vec::new();
 
-        //         if !self.match_token(TokenType::COMMA) {
-        //             break;
-        //         }
-        //     }
-        // }
-        // self.consume(TokenType::RIGHT_PAREN, "Expect ')' after parameters.")?;
-
-        self.consume(
-            TokenType::LEFT_BRACE,
-            &format!("Expect '{{' before {} body.", kind),
-        )?;
-        let body = self.block()?;
-        println!("class body: {:#?}", body);
-        Ok(Statement::Class {
-            name,
-            body,
-            parameters: Vec::new(),
-        })
+    while !self.check(TokenType::RIGHT_BRACE) && !self.is_empty() {
+        methods.push(self.function("method")?);
     }
+
+    self.consume(TokenType::RIGHT_BRACE, "Expect '}' after class body.")?;
+
+    Ok(Statement::Class {
+        name,
+        body: methods,
+        parameters: Vec::new(),
+    })
+}
     fn return_statement(&mut self) -> Result<Statement, ParseError> {
         let keyword = self.previous.clone().unwrap();
         let mut value = None;
