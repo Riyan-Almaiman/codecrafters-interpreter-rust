@@ -51,7 +51,10 @@ impl Program {
             } => {
            
                 let mut methods = HashMap::new();
-
+self.current.borrow_mut().values.insert(
+    name.lexeme.clone(),
+    ValueType::Nil,
+);
                 for stmt in body {
                     if let Statement::Function { name, params, body } = stmt {
                         let function = Function {
