@@ -4,12 +4,14 @@ use std::fs;
 
 use crate::expression::ExpressionTree;
 use crate::program::Program;
+use crate::resolver::Resolver;
 use crate::scanner::Scanner;
 mod environment;
 mod evaluator;
 mod expression;
 mod function;
 mod program;
+mod resolver;
 mod scanner;
 mod token;
 fn main() {
@@ -113,6 +115,14 @@ fn main() {
             let mut tree = ExpressionTree::new(&scanner.tokens);
             match tree.parse() {
                 Ok(statements) => {
+                    let mut resolver = Resolver::new();
+
+                    for stmt in &statements {
+                        resolver.resolve_statement(stmt);
+                    }
+
+                    program.locals = resolver.locals;
+
                     for stmt in statements {
                         if let Err(e) = program.execute(&stmt) {
                             eprintln!("{}", e.to_string());

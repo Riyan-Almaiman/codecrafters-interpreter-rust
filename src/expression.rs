@@ -54,8 +54,12 @@ pub enum Expression {
     Assignment {
         name: Token,
         value: Box<Expression>,
+        id: usize,
     },
-    Variable(Token),
+    Variable{
+        token: Token,
+        id: usize,
+    },
     Binary(BinaryExpression),
     Unary {
         operator: Token,
@@ -115,8 +119,8 @@ impl Expression {
             Expression::Grouping(expression) => {
                 format!("(group {})", expression.format_expression())
             }
-            Expression::Variable(token) => token.lexeme.clone(),
-            Expression::Assignment { name, value } => {
+            Expression::Variable { token, id } => token.lexeme.clone(),
+            Expression::Assignment { name, value, id } => {
                 format!("(= {} {})", name.lexeme, value.format_expression())
             }
             Expression::Call {
@@ -138,7 +142,7 @@ impl Expression {
 
 pub struct ExpressionTree<'a> {
     pub tokens: Peekable<std::iter::Enumerate<Iter<'a, Token>>>,
-
+    pub counter: usize,
     pub previous: Option<Token>,
 }
 #[derive(Clone, Debug)]
@@ -166,7 +170,7 @@ impl<'a> ExpressionTree<'a> {
     pub fn new(tokens: &'a Vec<Token>) -> Self {
         Self {
             tokens: tokens.iter().enumerate().peekable(),
-
+            counter: 0,
             previous: None,
         }
     }
@@ -402,10 +406,11 @@ impl<'a> ExpressionTree<'a> {
             let equals = self.previous.clone().unwrap();
             let value = self.assignment()?;
 
-            if let Expression::Variable(name) = expr {
+            if let Expression::Variable { token, id } = expr {
                 return Ok(Expression::Assignment {
-                    name,
+                    name: token,
                     value: Box::new(value),
+                    id, 
                 });
             }
             return Err(ParseError {
@@ -461,7 +466,12 @@ impl<'a> ExpressionTree<'a> {
             }
 
             if next.token_type == TokenType::IDENTIFIER {
-                return Ok(Expression::Variable(next));
+                let id = self.counter;
+                self.counter += 1;
+                return Ok(Expression::Variable {
+                    token: next,
+                    id,
+                });
             }
 
             return Err(ParseError {

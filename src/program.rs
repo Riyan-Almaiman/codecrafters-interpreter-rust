@@ -1,14 +1,19 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use crate::{
-    environment::{EnvRef, Environment, Signal}, evaluator::{Callable, ValueType}, expression::{Expression, ExpressionTree, Statement}, function::Function, token::{NumberType, Token}
+    environment::{EnvRef, Environment, Signal},
+    evaluator::{Callable, ValueType},
+    expression::{Expression, ExpressionTree, Statement},
+    function::Function,
+    token::{NumberType, Token},
 };
 
 #[derive(Debug, Clone)]
 
 pub struct Program {
-    pub global: EnvRef,    
-    pub current: EnvRef,     
+    pub global: EnvRef,
+    pub current: EnvRef,
+    pub locals: HashMap<usize, usize>,
 }
 #[derive(Debug, Clone)]
 struct Clock;
@@ -37,14 +42,16 @@ impl Program {
         Self {
             global: Rc::clone(&global_env),
             current: global_env,
+            locals: HashMap::new(),
         }
     }
+
     pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
         match statement {
             Statement::Block(statements) => {
-                let block_env = Rc::new(RefCell::new(Environment::new(
-                    Some(Rc::clone(&self.current))
-                )));
+                let block_env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
+                    &self.current,
+                )))));
 
                 let previous = Rc::clone(&self.current);
                 self.current = block_env;
@@ -64,11 +71,14 @@ impl Program {
 
             Statement::Var { name, initializer } => {
                 let value = if let Some(init) = initializer {
-                    init.evaluate(self)? 
+                    init.evaluate(self)?
                 } else {
                     ValueType::Nil
                 };
-                self.current.borrow_mut().values.insert(name.lexeme.clone(), value);
+                self.current
+                    .borrow_mut()
+                    .values
+                    .insert(name.lexeme.clone(), value);
                 Ok(Signal::None)
             }
 
@@ -87,7 +97,11 @@ impl Program {
                 Ok(Signal::None)
             }
 
-            Statement::If { condition, then_branch, else_branch } => {
+            Statement::If {
+                condition,
+                then_branch,
+                else_branch,
+            } => {
                 if condition.evaluate(self)?.get_bool() {
                     self.execute(then_branch)
                 } else if let Some(else_stmt) = else_branch {
@@ -128,17 +142,26 @@ impl Program {
                 expr.evaluate(self)?;
                 Ok(Signal::None)
             }
-            
-            Statement::For { initializer, condition, increment, body } => {
+
+            Statement::For {
+                initializer,
+                condition,
+                increment,
+                body,
+            } => {
                 let previous = Rc::clone(&self.current);
                 self.current = Rc::new(RefCell::new(Environment::new(Some(previous.clone()))));
 
-                if let Some(init) = initializer { self.execute(init)?; }
+                if let Some(init) = initializer {
+                    self.execute(init)?;
+                }
 
                 let mut result = Ok(Signal::None);
                 loop {
                     if let Some(cond) = condition {
-                        if !cond.evaluate(self)?.get_bool() { break; }
+                        if !cond.evaluate(self)?.get_bool() {
+                            break;
+                        }
                     }
 
                     let signal = self.execute(body)?;
@@ -147,7 +170,9 @@ impl Program {
                         break;
                     }
 
-                    if let Some(inc) = increment { inc.evaluate(self)?; }
+                    if let Some(inc) = increment {
+                        inc.evaluate(self)?;
+                    }
                 }
 
                 self.current = previous;

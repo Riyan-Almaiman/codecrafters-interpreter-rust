@@ -1,0 +1,148 @@
+use std::collections::HashMap;
+
+use crate::expression::{Expression, Statement};
+
+pub struct Resolver {
+    pub scopes: Vec<HashMap<String, bool>>,
+    pub locals: HashMap<usize, usize>,
+}
+
+impl Resolver {
+    pub fn new() -> Self {
+        Self {
+            scopes: Vec::new(),
+            locals: HashMap::new(),
+        }
+    }
+
+    pub fn resolve_statement(&mut self, stmt: &Statement) {
+        self.resolve_statement_internal(stmt);
+    }
+    fn resolve_statement_internal(&mut self, stmt: &Statement) {
+        match stmt {
+            Statement::Var { name, initializer } => {
+                self.declare(&name.lexeme);
+                if let Some(init) = initializer {
+                    self.resolve_expression(init);
+                }
+                self.define(&name.lexeme);
+            }
+
+            Statement::Block(statements) => {
+                self.begin_scope();
+                for stmt in statements {
+                    self.resolve_statement(stmt);
+                }
+                self.end_scope();
+            }
+
+            Statement::Function { name, params, body } => {
+                self.declare(&name.lexeme);
+                self.define(&name.lexeme);
+
+                self.begin_scope();
+                for param in params {
+                    self.declare(&param.lexeme);
+                    self.define(&param.lexeme);
+                }
+
+                for stmt in body {
+                    self.resolve_statement(stmt);
+                }
+
+                self.end_scope();
+            }
+            Statement::Expression(expr) => {
+                self.resolve_expression(expr);
+            }
+
+            Statement::Print(expr) => {
+                self.resolve_expression(expr);
+            }
+
+            Statement::Return { value, .. } => {
+                if let Some(v) = value {
+                    self.resolve_expression(v);
+                }
+            }
+
+            Statement::If {
+                condition,
+                then_branch,
+                else_branch,
+            } => {
+                self.resolve_expression(condition);
+                self.resolve_statement_internal(then_branch);
+                if let Some(e) = else_branch {
+                    self.resolve_statement_internal(e);
+                }
+            }
+
+            Statement::While { condition, body } => {
+                self.resolve_expression(condition);
+                self.resolve_statement_internal(body);
+            }
+
+            _ => {}
+        }
+    }
+    fn resolve_expression(&mut self, expr: &Expression) {
+        match expr {
+            Expression::Variable { token, id } => {
+                if let Some(scope) = self.scopes.last() {
+                    if scope.get(&token.lexeme) == Some(&false) {
+                        panic!("Can't read local variable in its own initializer.");
+                    }
+                }
+                self.resolve_local(*id, &token.lexeme);
+            }
+
+            Expression::Assignment { name, value, id } => {
+                self.resolve_expression(value);
+                self.resolve_local(*id, &name.lexeme);
+            }
+
+            Expression::Binary(b) => {
+                self.resolve_expression(&b.left);
+                self.resolve_expression(&b.right);
+            }
+
+            Expression::Call {
+                caller, arguments, ..
+            } => {
+                self.resolve_expression(caller);
+                for arg in arguments {
+                    self.resolve_expression(arg);
+                }
+            }
+
+            _ => {}
+        }
+    }
+    fn begin_scope(&mut self) {
+        self.scopes.push(HashMap::new());
+    }
+
+    fn end_scope(&mut self) {
+        self.scopes.pop();
+    }
+    fn declare(&mut self, name: &str) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name.to_string(), false);
+        }
+    }
+
+    fn define(&mut self, name: &str) {
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name.to_string(), true);
+        }
+    }
+    fn resolve_local(&mut self, expr_id: usize, name: &str) {
+        for (i, scope) in self.scopes.iter().rev().enumerate() {
+            if scope.contains_key(name) {
+                self.locals.insert(expr_id, i);
+                return;
+            }
+        }
+    }
+}

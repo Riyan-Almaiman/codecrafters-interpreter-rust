@@ -1,4 +1,6 @@
-use crate::environment::{EnvRef, Signal};
+use std::rc::Rc;
+
+use crate::environment::{EnvRef, Environment, Signal};
 use crate::expression::Expression;
 use crate::function;
 use crate::program::Program;
@@ -14,10 +16,8 @@ pub enum ValueType {
     Void,
     Callable(std::sync::Arc<dyn Callable>),
 }
-pub trait Callable:  std::fmt::Debug {
-    fn call(
-      &self, program: &mut Program, args: Vec<ValueType>
-    ) -> Result<ValueType, ValueType>;
+pub trait Callable: std::fmt::Debug {
+    fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType>;
     fn arg_count(&self) -> usize;
     fn name(&self) -> String;
 }
@@ -70,8 +70,14 @@ impl ValueType {
 impl Expression {
     pub fn evaluate(&self, program: &mut Program) -> Result<ValueType, ValueType> {
         match self {
-            Expression::Variable(token) => {
-                match program.current.borrow().get(&token.lexeme) {
+            Expression::Variable { token, id } => {
+                
+                let val = if let Some(distance) = program.locals.get(&id) {
+                    Environment::get_at(Rc::clone(&program.current), *distance, &token.lexeme)
+                } else {
+                    program.global.borrow().get(&token.lexeme)
+                };
+                match val {
                     Some(val) => Ok(val),
                     None => Err(ValueType::Error {
                         line: token.line,
@@ -80,19 +86,27 @@ impl Expression {
                 }
             }
 
-            Expression::Assignment { name, value } => {
+            Expression::Assignment { name, value, id } => {
                 let val = value.evaluate(program)?;
-                if program.current.borrow_mut().assign(&name.lexeme, val.clone()) {
+                if let Some(distance) = program.locals.get(&id) {
+                    let env = Environment::previous(Rc::clone(&program.current), *distance);
+                    env.borrow_mut()
+                        .values
+                        .insert(name.lexeme.clone(), val.clone());
                     Ok(val)
                 } else {
-                    Err(ValueType::Error {
-                        line: name.line,
-                        message: format!("Undefined variable '{}'.", name.lexeme),
-                    })
+                    program
+                        .global
+                        .borrow_mut()
+                        .values
+                        .insert(name.lexeme.clone(), val.clone());
+                    Ok(val)
                 }
             }
 
-            Expression::Call { caller, arguments, .. } => {
+            Expression::Call {
+                caller, arguments, ..
+            } => {
                 let callee = caller.evaluate(program)?;
 
                 let mut args = Vec::new();
@@ -134,15 +148,27 @@ impl Expression {
                     }
                 };
 
-                if result.is_error() { Err(result) } else { Ok(result) }
+                if result.is_error() {
+                    Err(result)
+                } else {
+                    Ok(result)
+                }
             }
 
-            Expression::Logical { left, operator, right } => {
+            Expression::Logical {
+                left,
+                operator,
+                right,
+            } => {
                 let left_val = left.evaluate(program)?;
                 if operator.token_type == TokenType::OR {
-                    if left_val.get_bool() { return Ok(left_val); }
+                    if left_val.get_bool() {
+                        return Ok(left_val);
+                    }
                 } else {
-                    if !left_val.get_bool() { return Ok(left_val); }
+                    if !left_val.get_bool() {
+                        return Ok(left_val);
+                    }
                 }
                 right.evaluate(program)
             }
@@ -150,7 +176,11 @@ impl Expression {
             Expression::Unary { operator, right } => {
                 let operand = right.evaluate(program)?;
                 let result = operator.use_unary(operand);
-                if result.is_error() { Err(result) } else { Ok(result) }
+                if result.is_error() {
+                    Err(result)
+                } else {
+                    Ok(result)
+                }
             }
 
             Expression::Literal(value) => Ok(value.clone()),
