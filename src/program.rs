@@ -53,11 +53,24 @@ impl Program {
                     name: name.lexeme.clone(),
                     methods: HashMap::new(),
                 };
+                let mut methods = HashMap::new();
 
+                for stmt in body {
+                    if let Statement::Function { name, params, body } = stmt {
+                        let function = Function {
+                            name: name.lexeme.clone(),
+                            params: params.iter().map(|t| t.lexeme.clone()).collect(),
+                            body: body.clone(),
+                            closure: Rc::clone(&self.current),
+                        };
+
+                        methods.insert(name.lexeme.clone(), function);
+                    }
+                }
                 self.current
                     .borrow_mut()
                     .values
-                    .insert(name.lexeme.clone(), ValueType::Class { class: std::sync::Arc::new(class) });
+                    .insert(name.lexeme.clone(), ValueType::Class { class: std::sync::Arc::new(class)  , methods });
                 Ok(Signal::None)
             }
             Statement::Block(statements) => {

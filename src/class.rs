@@ -1,4 +1,4 @@
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
 
 use crate::{evaluator::{Callable, ValueType}, function::Function, program::Program};
 
@@ -18,9 +18,10 @@ impl Callable for Class {
     }
 
     fn call(&self, _program: &mut Program, _args: Vec<ValueType>) -> Result<ValueType, ValueType> {
+        
         Ok(ValueType::Instance {
             values: Rc::new(RefCell::new(HashMap::new())),
-            class_name: self.name.clone(),
+            class: Arc::new(self.clone()),
         })
     }
 }

@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use crate::class::Class;
 use crate::environment::{EnvRef, Environment, Signal};
@@ -23,9 +24,10 @@ pub enum ValueType {
     Callable(std::sync::Arc<dyn Callable>),
     Class {
         class: std::sync::Arc<Class>,
+        methods: HashMap<String, function::Function>,
     },
     Instance {
-        class_name: String,
+        class: Arc<Class>,
         values: Rc<RefCell<HashMap<String, ValueType>>>,
     },
 }
@@ -75,11 +77,11 @@ impl ValueType {
             ValueType::Callable(function) => {
                 format!("<fn {}>", function.name())
             }
-            ValueType::Class { class } => {
+            ValueType::Class { class, methods } => {
                 format!("{}", class.name)
             }
-            ValueType::Instance { class_name, values } => {
-                format!("{} instance", class_name)
+            ValueType::Instance { class, values } => {
+                format!("{} instance", class.name)
             }
             _ => panic!("cannot convert to string"),
         }
@@ -105,11 +107,13 @@ impl Expression {
             }
             Expression::Get { object, name } => {
                 let obj = object.evaluate(program)?;
-                if let ValueType::Instance { class_name, values } = obj {
+                if let ValueType::Instance { class, values } = obj {
                     let map = values.borrow();
 
                     if let Some(val) = map.get(&name.lexeme) {
                         Ok(val.clone())
+                    } else if let Some(methods) = class.methods.get(&name.lexeme) {
+                        Ok(ValueType::Callable(Arc::new(methods.clone())))
                     } else {
                         Err(ValueType::Error {
                             line: name.line,
@@ -177,7 +181,7 @@ impl Expression {
                         )));
                     }
                     function.call(program, args)
-                } else if let ValueType::Class { class } = callee {
+                } else if let ValueType::Class { class, methods  } = callee {
                     class.call(program, args)
                 } else {
                     Err(ValueType::String("Can only call functions.".to_string()))

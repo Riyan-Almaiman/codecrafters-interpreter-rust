@@ -298,7 +298,7 @@ impl<'a> ExpressionTree<'a> {
             &format!("Expect '{{' before {} body.", kind),
         )?;
         let body = self.block()?;
-
+        println!("class body: {:#?}", body);
         Ok(Statement::Class {
             name,
             body,

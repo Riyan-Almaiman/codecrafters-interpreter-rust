@@ -1,15 +1,10 @@
-// Multiple instances with properties
-class Superhero {}
-var batman = Superhero();
-var superman = Superhero();
+class Robot {
+  beep() {
+    print "Beep boop!";
+  }
+}
 
-batman.name = "Batman";
-batman.called = 18;
+var r2d2 = Robot();
+r2d2.beep();
 
-superman.name = "Superman";
-superman.called = 66;
-
-print "Times " + superman.name + " was called: ";
-print superman.called;
-print "Times " + batman.name + " was called: ";
-print batman.called;
+Robot().beep();
