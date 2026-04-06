@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::class::Class;
 use crate::environment::{EnvRef, Environment, Signal};
 use crate::expression::Expression;
-use crate::function;
+use crate::{class, function};
 use crate::program::Program;
 use crate::token::{NumberType, TokenType};
 
@@ -16,10 +17,8 @@ pub enum ValueType {
     Error { line: usize, message: String },
     Void,
     Callable(std::sync::Arc<dyn Callable>),
-    Class {
-        name: String,
-        values: HashMap<String, ValueType>,
-    },
+    Class { class: std::sync::Arc<Class> },
+    Instance { class_name: String },
 }
 pub trait Callable: std::fmt::Debug {
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType>;
@@ -67,8 +66,11 @@ impl ValueType {
             ValueType::Callable(function) => {
                 format!("<fn {}>", function.name())
             }
-            ValueType::Class { name, values } => {
-                format!("{}", name)
+            ValueType::Class { class } => {
+                format!("{}", class.name)
+            }
+            ValueType::Instance { class_name } => {
+                format!("{} instance", class_name)
             }
             _ => panic!("cannot convert to string"),
         }

@@ -1,0 +1,25 @@
+use std::collections::HashMap;
+
+use crate::{evaluator::{Callable, ValueType}, function::Function, program::Program};
+
+
+#[derive(Debug, Clone)]
+pub struct Class {
+    pub name: String,
+    pub methods: HashMap<String, Function>,
+}
+impl Callable for Class {
+    fn arg_count(&self) -> usize {
+        0
+    }
+
+    fn name(&self) -> String {
+        self.name.clone()
+    }
+
+    fn call(&self, _program: &mut Program, _args: Vec<ValueType>) -> Result<ValueType, ValueType> {
+        Ok(ValueType::Instance {
+            class_name: self.name.clone(),
+        })
+    }
+}

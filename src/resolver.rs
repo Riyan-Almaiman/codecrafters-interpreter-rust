@@ -19,6 +19,7 @@ impl Resolver {
             scopes: Vec::new(),
             locals: HashMap::new(),
             current_function: FunctionType::None,
+
         }
     }
 
@@ -125,11 +126,16 @@ impl Resolver {
                 self.resolve_expression(condition);
                 self.resolve_statement_internal(body);
             }
-            Statement::Class { name, body }=> {
+            Statement::Class { name, body, parameters }=> {
+                
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
 
                 self.begin_scope();
+                for param in parameters {
+                    self.declare(&param.lexeme);
+                    self.define(&param.lexeme);
+                }
                 for stmt in body {
                     self.resolve_statement(stmt);
                 }

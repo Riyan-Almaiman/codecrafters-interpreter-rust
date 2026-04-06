@@ -1,11 +1,7 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use crate::{
-    environment::{EnvRef, Environment, Signal},
-    evaluator::{Callable, ValueType},
-    expression::{Expression, ExpressionTree, Statement},
-    function::Function,
-    token::{NumberType, Token},
+    class::Class, environment::{EnvRef, Environment, Signal}, evaluator::{Callable, ValueType}, expression::{Expression, ExpressionTree, Statement}, function::Function, token::{NumberType, Token}
 };
 
 #[derive(Debug, Clone)]
@@ -48,17 +44,21 @@ impl Program {
 
     pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
         match statement {
-            Statement::Class { name, body } => {
-                let class_name = name.lexeme.clone();
-                self.current.borrow_mut().values.insert(
-                    class_name.clone(),
-                    ValueType::Class {
-                        name: class_name.clone(),
-                        values: HashMap::new(),
-                    },
-                );
-                Ok(Signal::None)
+            Statement::Class {
+                name,
+                body,
+                parameters,
+            } => {
+                let class = Class {
+                    name: name.lexeme.clone(),
+                    methods: HashMap::new(),
+                };
 
+                self.current
+                    .borrow_mut()
+                    .values
+                    .insert(name.lexeme.clone(), ValueType::Class { class: std::sync::Arc::new(class) });
+                Ok(Signal::None)
             }
             Statement::Block(statements) => {
                 let block_env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(

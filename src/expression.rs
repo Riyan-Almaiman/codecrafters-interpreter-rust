@@ -45,6 +45,7 @@ pub enum Statement {
     Class {
         name: Token,
         body: Vec<Statement>,
+        parameters: Vec<Token>,
     },
 }
 
@@ -214,6 +215,9 @@ impl<'a> ExpressionTree<'a> {
         if self.match_token(TokenType::FUN) {
             return self.function("function");
         }
+          if self.match_token(TokenType::CLASS) {
+            return self.class_declaration("class");
+        }
         if self.match_token(TokenType::VAR) {
             return self.var_declaration();
         }
@@ -225,9 +229,7 @@ impl<'a> ExpressionTree<'a> {
         if self.match_token(TokenType::FOR) {
             return self.for_statement();
         }
-        if self.match_token(TokenType::CLASS) {
-            return self.class_declaration();
-        }
+      
         if self.match_token(TokenType::IF) {
             return self.if_statement();
         }
@@ -246,20 +248,33 @@ impl<'a> ExpressionTree<'a> {
 
         self.expression_statement()
     }
-    fn class_declaration(&mut self) -> Result<Statement, ParseError> {
-        let name = self.consume(TokenType::IDENTIFIER, "Expect class name.")?;
+    fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
+          let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
+
+        self.consume(
+            TokenType::LEFT_PAREN,
+            &format!("Expect '(' after {} name.", kind),
+        )?;
+        let mut parameters = Vec::new();
+
+        if !self.check(TokenType::RIGHT_PAREN) {
+            loop {
+                parameters.push(self.consume(TokenType::IDENTIFIER, "Expect parameter name.")?);
+
+                if !self.match_token(TokenType::COMMA) {
+                    break;
+                }
+            }
+        }
+        self.consume(TokenType::RIGHT_PAREN, "Expect ')' after parameters.")?;
 
         self.consume(
             TokenType::LEFT_BRACE,
-            "Expect '{' before class body.",
+            &format!("Expect '{{' before {} body.", kind),
         )?;
-        let mut body = Vec::new();
-        while !self.check(TokenType::RIGHT_BRACE) && !self.is_empty() {
-            body.push(self.declaration()?);
-        }
-        self.consume(TokenType::RIGHT_BRACE, "Expect '}' after class body.")?;
+        let body = self.block()?;
 
-        Ok(Statement::Class { name, body })
+        Ok(Statement::Class { name, body , parameters })
     }
     fn return_statement(&mut self) -> Result<Statement, ParseError> {
         let keyword = self.previous.clone().unwrap();
