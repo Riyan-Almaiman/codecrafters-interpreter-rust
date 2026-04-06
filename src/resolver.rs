@@ -5,13 +5,20 @@ use crate::expression::{Expression, Statement};
 pub struct Resolver {
     pub scopes: Vec<HashMap<String, bool>>,
     pub locals: HashMap<usize, usize>,
-}
+        current_function: FunctionType,
 
+}
+#[derive(Debug, Clone)]
+enum FunctionType {
+    None,
+    Function,
+}
 impl Resolver {
     pub fn new() -> Self {
         Self {
             scopes: Vec::new(),
             locals: HashMap::new(),
+            current_function: FunctionType::None,
         }
     }
 
@@ -61,6 +68,8 @@ impl Resolver {
             }
 
             Statement::Function { name, params, body } => {
+                let enclosing_function = self.current_function.clone();
+                self.current_function = FunctionType::Function;
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
 
@@ -75,6 +84,7 @@ impl Resolver {
                 }
 
                 self.end_scope();
+                self.current_function = enclosing_function;
             }
             Statement::Expression(expr) => {
                 self.resolve_expression(expr);
@@ -84,7 +94,16 @@ impl Resolver {
                 self.resolve_expression(expr);
             }
 
-            Statement::Return { value, .. } => {
+            Statement::Return { value, keyword } => {
+                        if matches!(self.current_function, FunctionType::None) {
+
+                        eprintln!(
+                           "[line {}] Error at 'return': Can't return from top-level code.",
+                            keyword.line
+                        );
+                        std::process::exit(65);
+                    
+                }
                 if let Some(v) = value {
                     self.resolve_expression(v);
                 }

@@ -1,11 +1,13 @@
-var a = 1;
-
-{
-  fun f() {
-    a = 2;
+fun foo() {
+  if (true) {
+    return "early return";
   }
 
-  f();
+  for (var i = 0; i < 10; i = i + 1) {
+    return "loop return";
+  }
 }
 
-print a;
+if (true) {
+  return "conditional return";
+}
