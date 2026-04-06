@@ -5,8 +5,7 @@ use crate::expression::{Expression, Statement};
 pub struct Resolver {
     pub scopes: Vec<HashMap<String, bool>>,
     pub locals: HashMap<usize, usize>,
-        current_function: FunctionType,
-
+    current_function: FunctionType,
 }
 #[derive(Debug, Clone)]
 enum FunctionType {
@@ -19,7 +18,6 @@ impl Resolver {
             scopes: Vec::new(),
             locals: HashMap::new(),
             current_function: FunctionType::None,
-
         }
     }
 
@@ -96,14 +94,12 @@ impl Resolver {
             }
 
             Statement::Return { value, keyword } => {
-                        if matches!(self.current_function, FunctionType::None) {
-
-                        eprintln!(
-                           "[line {}] Error at 'return': Can't return from top-level code.",
-                            keyword.line
-                        );
-                        std::process::exit(65);
-                    
+                if matches!(self.current_function, FunctionType::None) {
+                    eprintln!(
+                        "[line {}] Error at 'return': Can't return from top-level code.",
+                        keyword.line
+                    );
+                    std::process::exit(65);
                 }
                 if let Some(v) = value {
                     self.resolve_expression(v);
@@ -126,8 +122,11 @@ impl Resolver {
                 self.resolve_expression(condition);
                 self.resolve_statement_internal(body);
             }
-            Statement::Class { name, body, parameters }=> {
-                
+            Statement::Class {
+                name,
+                body,
+                parameters,
+            } => {
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
 
@@ -158,7 +157,14 @@ impl Resolver {
                 }
                 self.resolve_local(*id, &token.lexeme);
             }
+            Expression::Get { object, .. } => {
+                self.resolve_expression(object);
+            }
 
+            Expression::Set { object, value, .. } => {
+                self.resolve_expression(object);
+                self.resolve_expression(value);
+            }
             Expression::Assignment { name, value, id } => {
                 self.resolve_expression(value);
                 self.resolve_local(*id, &name.lexeme);
@@ -188,17 +194,15 @@ impl Resolver {
     fn end_scope(&mut self) {
         self.scopes.pop();
     }
-fn declare(&mut self, name: &str) {
-    if let Some(scope) = self.scopes.last_mut() {
-        if scope.contains_key(name) {
-            eprintln!(
-                "Error: Already a variable with this name in this scope."
-            );
-            std::process::exit(65);
+    fn declare(&mut self, name: &str) {
+        if let Some(scope) = self.scopes.last_mut() {
+            if scope.contains_key(name) {
+                eprintln!("Error: Already a variable with this name in this scope.");
+                std::process::exit(65);
+            }
+            scope.insert(name.to_string(), false);
         }
-        scope.insert(name.to_string(), false);
     }
-}
 
     fn define(&mut self, name: &str) {
         if let Some(scope) = self.scopes.last_mut() {
