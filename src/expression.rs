@@ -255,17 +255,17 @@ impl<'a> ExpressionTree<'a> {
         //     TokenType::LEFT_PAREN,
         //     &format!("Expect '(' after {} name.", kind),
         // )?;
-        let mut parameters = Vec::new();
+        //let mut parameters = Vec::new();
 
-        if !self.check(TokenType::RIGHT_PAREN) {
-            loop {
-                parameters.push(self.consume(TokenType::IDENTIFIER, "Expect parameter name.")?);
+        // if !self.check(TokenType::RIGHT_PAREN) {
+        //     loop {
+        //         parameters.push(self.consume(TokenType::IDENTIFIER, "Expect parameter name.")?);
 
-                if !self.match_token(TokenType::COMMA) {
-                    break;
-                }
-            }
-        }
+        //         if !self.match_token(TokenType::COMMA) {
+        //             break;
+        //         }
+        //     }
+        // }
         // self.consume(TokenType::RIGHT_PAREN, "Expect ')' after parameters.")?;
 
         self.consume(
@@ -274,7 +274,7 @@ impl<'a> ExpressionTree<'a> {
         )?;
         let body = self.block()?;
 
-        Ok(Statement::Class { name, body , parameters })
+        Ok(Statement::Class { name, body , parameters: Vec::new() })
     }
     fn return_statement(&mut self) -> Result<Statement, ParseError> {
         let keyword = self.previous.clone().unwrap();
