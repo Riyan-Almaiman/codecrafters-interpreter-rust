@@ -22,10 +22,7 @@ pub enum ValueType {
     },
     Void,
     Callable(std::sync::Arc<dyn Callable>),
-    Class {
-        class: std::sync::Arc<Class>,
-        methods: HashMap<String, function::Function>,
-    },
+
     Instance {
         class: Arc<Class>,
         values: Rc<RefCell<HashMap<String, ValueType>>>,
@@ -77,9 +74,7 @@ impl ValueType {
             ValueType::Callable(function) => {
                 format!("<fn {}>", function.name())
             }
-            ValueType::Class { class, methods } => {
-                format!("{}", class.name)
-            }
+        
             ValueType::Instance { class, values } => {
                 format!("{} instance", class.name)
             }
@@ -109,7 +104,7 @@ impl Expression {
                 let obj = object.evaluate(program)?;
                 if let ValueType::Instance { class, values } = obj {
                     let map = values.borrow();
-
+          
                     if let Some(val) = map.get(&name.lexeme) {
                         Ok(val.clone())
                     } else if let Some(methods) = class.methods.get(&name.lexeme) {
@@ -181,9 +176,7 @@ impl Expression {
                         )));
                     }
                     function.call(program, args)
-                } else if let ValueType::Class { class, methods  } = callee {
-                    class.call(program, args)
-                } else {
+                }  else {
                     Err(ValueType::String("Can only call functions.".to_string()))
                 }
             }

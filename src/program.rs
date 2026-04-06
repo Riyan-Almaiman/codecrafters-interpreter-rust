@@ -1,7 +1,7 @@
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
 
 use crate::{
-    class::Class, environment::{EnvRef, Environment, Signal}, evaluator::{Callable, ValueType}, expression::{Expression, ExpressionTree, Statement}, function::Function, token::{NumberType, Token}
+    class::Class, environment::{EnvRef, Environment, Signal}, evaluator::{Callable, ValueType}, expression::Statement, function::Function, token::NumberType
 };
 
 #[derive(Debug, Clone)]
@@ -49,10 +49,7 @@ impl Program {
                 body,
                 parameters,
             } => {
-                let class = Class {
-                    name: name.lexeme.clone(),
-                    methods: HashMap::new(),
-                };
+           
                 let mut methods = HashMap::new();
 
                 for stmt in body {
@@ -67,10 +64,14 @@ impl Program {
                         methods.insert(name.lexeme.clone(), function);
                     }
                 }
+                     let class = Class {
+                    name: name.lexeme.clone(),
+                    methods
+                };
                 self.current
                     .borrow_mut()
                     .values
-                    .insert(name.lexeme.clone(), ValueType::Class { class: std::sync::Arc::new(class)  , methods });
+                    .insert(name.lexeme.clone(), ValueType::Callable(Arc::new(class)));
                 Ok(Signal::None)
             }
             Statement::Block(statements) => {
