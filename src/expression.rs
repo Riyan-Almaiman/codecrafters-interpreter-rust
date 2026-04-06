@@ -86,6 +86,10 @@ pub enum Expression {
         name: Token,
         value: Box<Expression>,
     },
+    This {
+        keyword: Token,
+        id: usize,
+    },
 }
 //(-93 + 56) * (54 * 52) / (58 + 42)
 //(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
@@ -165,6 +169,7 @@ impl Expression {
                     value.format_expression()
                 )
             }
+            Expression::This { keyword, id } => keyword.lexeme.clone(),
         }
     }
 }
@@ -273,28 +278,25 @@ impl<'a> ExpressionTree<'a> {
 
         self.expression_statement()
     }
-fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
-    let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
+    fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
+        let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
 
-    self.consume(
-        TokenType::LEFT_BRACE,
-        "Expect '{' before class body.",
-    )?;
+        self.consume(TokenType::LEFT_BRACE, "Expect '{' before class body.")?;
 
-    let mut methods = Vec::new();
+        let mut methods = Vec::new();
 
-    while !self.check(TokenType::RIGHT_BRACE) && !self.is_empty() {
-        methods.push(self.function("method")?);
+        while !self.check(TokenType::RIGHT_BRACE) && !self.is_empty() {
+            methods.push(self.function("method")?);
+        }
+
+        self.consume(TokenType::RIGHT_BRACE, "Expect '}' after class body.")?;
+
+        Ok(Statement::Class {
+            name,
+            body: methods,
+            parameters: Vec::new(),
+        })
     }
-
-    self.consume(TokenType::RIGHT_BRACE, "Expect '}' after class body.")?;
-
-    Ok(Statement::Class {
-        name,
-        body: methods,
-        parameters: Vec::new(),
-    })
-}
     fn return_statement(&mut self) -> Result<Statement, ParseError> {
         let keyword = self.previous.clone().unwrap();
         let mut value = None;
@@ -529,7 +531,14 @@ fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
                 self.consume(TokenType::RIGHT_PAREN, "Expect ')' after expression.")?;
                 return Ok(Expression::Grouping(Box::new(exp)));
             }
-
+            if self.match_token(TokenType::THIS) {
+                let id = self.counter;
+                self.counter += 1;
+                return Ok(Expression::This {
+                    keyword: self.previous.clone().unwrap(),
+                    id,
+                });
+            }
             if next.is_primary() {
                 return Ok(Expression::Literal(next.get_value_type_literal()));
             }

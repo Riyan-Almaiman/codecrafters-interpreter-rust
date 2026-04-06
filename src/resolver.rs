@@ -11,6 +11,7 @@ pub struct Resolver {
 enum FunctionType {
     None,
     Function,
+    Method,
 }
 impl Resolver {
     pub fn new() -> Self {
@@ -130,11 +131,25 @@ impl Resolver {
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
 
+                self.begin_scope();
+                self.scopes
+                    .last_mut()
+                    .unwrap()
+                    .insert("this".to_string(), true);
+
+                let enclosing = self.current_function.clone();
+
                 for stmt in body {
-                    self.resolve_statement(stmt);
+                    if let Statement::Function { .. } = stmt {
+                        self.current_function = FunctionType::Method;
+                        self.resolve_statement(stmt);
+                    }
                 }
+
+                self.current_function = enclosing;
+
+                self.end_scope();
             }
-            _ => {}
         }
     }
     fn resolve_expression(&mut self, expr: &Expression) {

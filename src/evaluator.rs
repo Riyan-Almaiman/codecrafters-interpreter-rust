@@ -6,6 +6,7 @@ use std::sync::Arc;
 use crate::class::Class;
 use crate::environment::{EnvRef, Environment, Signal};
 use crate::expression::Expression;
+use crate::function::Function;
 use crate::program::Program;
 use crate::token::{NumberType, TokenType};
 use crate::{class, function};
@@ -32,8 +33,7 @@ pub trait Callable: std::fmt::Debug {
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType>;
     fn arg_count(&self) -> usize;
     fn name(&self) -> String;
-        fn format_name(&self) -> String;
-
+    fn format_name(&self) -> String;
 }
 impl PartialEq for ValueType {
     fn eq(&self, other: &Self) -> bool {
@@ -76,7 +76,7 @@ impl ValueType {
             ValueType::Callable(function) => {
                 format!("{}", function.format_name())
             }
-        
+
             ValueType::Instance { class, values } => {
                 format!("{} instance", class.name)
             }
@@ -102,15 +102,48 @@ impl Expression {
                     }),
                 }
             }
+            Expression::This { keyword, id } => {
+                if let Some(distance) = program.locals.get(&id) {
+                    Ok(
+                        Environment::get_at(Rc::clone(&program.current), *distance, "this")
+                            .unwrap(),
+                    )
+                } else {
+                    Err(ValueType::Error {
+                        line: keyword.line,
+                        message: "Undefined 'this'.".to_string(),
+                    })
+                }
+            }
             Expression::Get { object, name } => {
                 let obj = object.evaluate(program)?;
                 if let ValueType::Instance { class, values } = obj {
                     let map = values.borrow();
-          
+
                     if let Some(val) = map.get(&name.lexeme) {
                         Ok(val.clone())
-                    } else if let Some(methods) = class.methods.get(&name.lexeme) {
-                        Ok(ValueType::Callable(Arc::new(methods.clone())))
+                    } else if let Some(method) = class.methods.get(&name.lexeme) {
+                        let env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
+                            &method.closure,
+                        )))));
+
+                        env.borrow_mut().values.insert(
+                            "this".to_string(),
+                            ValueType::Instance {
+                                class: Arc::clone(&class),
+                                values: Rc::clone(&values),
+                            },
+                        );
+
+                        let bound = Function {
+                            name: method.name.clone(),
+                            params: method.params.clone(),
+                            body: method.body.clone(),
+                            closure: env, // 👈 IMPORTANT
+                        };
+
+                        // 4. Return the bound method
+                        Ok(ValueType::Callable(Arc::new(bound)))
                     } else {
                         Err(ValueType::Error {
                             line: name.line,
@@ -178,7 +211,7 @@ impl Expression {
                         )));
                     }
                     function.call(program, args)
-                }  else {
+                } else {
                     Err(ValueType::String("Can only call functions.".to_string()))
                 }
             }
