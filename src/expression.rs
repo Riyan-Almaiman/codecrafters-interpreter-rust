@@ -251,10 +251,10 @@ impl<'a> ExpressionTree<'a> {
     fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
           let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
 
-        self.consume(
-            TokenType::LEFT_PAREN,
-            &format!("Expect '(' after {} name.", kind),
-        )?;
+        // self.consume(
+        //     TokenType::LEFT_PAREN,
+        //     &format!("Expect '(' after {} name.", kind),
+        // )?;
         let mut parameters = Vec::new();
 
         if !self.check(TokenType::RIGHT_PAREN) {
@@ -266,7 +266,7 @@ impl<'a> ExpressionTree<'a> {
                 }
             }
         }
-        self.consume(TokenType::RIGHT_PAREN, "Expect ')' after parameters.")?;
+        // self.consume(TokenType::RIGHT_PAREN, "Expect ')' after parameters.")?;
 
         self.consume(
             TokenType::LEFT_BRACE,
