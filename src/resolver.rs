@@ -115,7 +115,11 @@ impl Resolver {
             Expression::Variable { token, id } => {
                 if let Some(scope) = self.scopes.last() {
                     if scope.get(&token.lexeme) == Some(&false) {
-                        panic!("Can't read local variable in its own initializer.");
+                        eprintln!(
+                            "[line {}] Error at '{}': Can't read local variable in its own initializer.",
+                            token.line, token.lexeme
+                        );
+                        std::process::exit(65);
                     }
                 }
                 self.resolve_local(*id, &token.lexeme);
