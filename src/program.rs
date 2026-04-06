@@ -17,6 +17,9 @@ impl Callable for Clock {
     fn arg_count(&self) -> usize {
         0
     }
+    fn format_name(&self) -> String {
+        "<clock>".to_string()
+    }
     fn name(&self) -> String {
         "native function".to_string()
     }

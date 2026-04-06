@@ -13,7 +13,9 @@ pub struct Function {
 impl Callable for Function {
     fn arg_count(&self) -> usize { self.params.len() }
     fn name(&self) -> String { self.name.clone() }
-
+    fn format_name(&self) -> String {
+        format!("<fn {}>", self.name)
+    }
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType> {
     
         let call_env = Rc::new(RefCell::new(Environment::new(

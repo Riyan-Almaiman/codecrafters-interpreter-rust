@@ -32,6 +32,8 @@ pub trait Callable: std::fmt::Debug {
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType>;
     fn arg_count(&self) -> usize;
     fn name(&self) -> String;
+        fn format_name(&self) -> String;
+
 }
 impl PartialEq for ValueType {
     fn eq(&self, other: &Self) -> bool {
@@ -72,7 +74,7 @@ impl ValueType {
                 format!("{}\n[line {}]", message, line)
             }
             ValueType::Callable(function) => {
-                format!("<fn {}>", function.name())
+                format!("{}", function.format_name())
             }
         
             ValueType::Instance { class, values } => {

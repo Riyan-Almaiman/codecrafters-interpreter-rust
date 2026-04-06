@@ -24,4 +24,8 @@ impl Callable for Class {
             class: Arc::new(self.clone()),
         })
     }
+    fn format_name(&self) -> String {
+        format!("<{}>", self.name)
+    }
+
 }
