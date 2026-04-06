@@ -154,11 +154,17 @@ impl Resolver {
     fn end_scope(&mut self) {
         self.scopes.pop();
     }
-    fn declare(&mut self, name: &str) {
-        if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(name.to_string(), false);
+fn declare(&mut self, name: &str) {
+    if let Some(scope) = self.scopes.last_mut() {
+        if scope.contains_key(name) {
+            eprintln!(
+                "Error: Already a variable with this name in this scope."
+            );
+            std::process::exit(65);
         }
+        scope.insert(name.to_string(), false);
     }
+}
 
     fn define(&mut self, name: &str) {
         if let Some(scope) = self.scopes.last_mut() {
