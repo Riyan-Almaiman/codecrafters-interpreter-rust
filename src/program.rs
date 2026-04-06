@@ -48,6 +48,18 @@ impl Program {
 
     pub fn execute(&mut self, statement: &Statement) -> Result<Signal, ValueType> {
         match statement {
+            Statement::Class { name, body } => {
+                let class_name = name.lexeme.clone();
+                self.current.borrow_mut().values.insert(
+                    class_name.clone(),
+                    ValueType::Class {
+                        name: class_name.clone(),
+                        values: HashMap::new(),
+                    },
+                );
+                Ok(Signal::None)
+
+            }
             Statement::Block(statements) => {
                 let block_env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
                     &self.current,

@@ -1,13 +1,11 @@
-fun foo() {
-  if (true) {
-    return "early return";
-  }
+var start = clock();
 
-  for (var i = 0; i < 10; i = i + 1) {
-    return "loop return";
-  }
+var sum = 0;
+for (var i = 0; i < 10000000; i = i + 1) {
+  sum = sum + i;
 }
 
-if (true) {
-  return "conditional return";
-}
+var end = clock();
+
+print sum;
+print end - start;

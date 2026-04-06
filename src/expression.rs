@@ -42,6 +42,10 @@ pub enum Statement {
         params: Vec<Token>,
         body: Vec<Statement>,
     },
+    Class {
+        name: Token,
+        body: Vec<Statement>,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -221,6 +225,9 @@ impl<'a> ExpressionTree<'a> {
         if self.match_token(TokenType::FOR) {
             return self.for_statement();
         }
+        if self.match_token(TokenType::CLASS) {
+            return self.class_declaration();
+        }
         if self.match_token(TokenType::IF) {
             return self.if_statement();
         }
@@ -238,6 +245,21 @@ impl<'a> ExpressionTree<'a> {
         }
 
         self.expression_statement()
+    }
+    fn class_declaration(&mut self) -> Result<Statement, ParseError> {
+        let name = self.consume(TokenType::IDENTIFIER, "Expect class name.")?;
+
+        self.consume(
+            TokenType::LEFT_BRACE,
+            "Expect '{' before class body.",
+        )?;
+        let mut body = Vec::new();
+        while !self.check(TokenType::RIGHT_BRACE) && !self.is_empty() {
+            body.push(self.declaration()?);
+        }
+        self.consume(TokenType::RIGHT_BRACE, "Expect '}' after class body.")?;
+
+        Ok(Statement::Class { name, body })
     }
     fn return_statement(&mut self) -> Result<Statement, ParseError> {
         let keyword = self.previous.clone().unwrap();
