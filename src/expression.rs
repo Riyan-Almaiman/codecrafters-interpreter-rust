@@ -531,13 +531,10 @@ impl<'a> ExpressionTree<'a> {
                 self.consume(TokenType::RIGHT_PAREN, "Expect ')' after expression.")?;
                 return Ok(Expression::Grouping(Box::new(exp)));
             }
-            if self.match_token(TokenType::THIS) {
+            if next.token_type == TokenType::THIS {
                 let id = self.counter;
                 self.counter += 1;
-                return Ok(Expression::This {
-                    keyword: self.previous.clone().unwrap(),
-                    id,
-                });
+                return Ok(Expression::This { keyword: next, id });
             }
             if next.is_primary() {
                 return Ok(Expression::Literal(next.get_value_type_literal()));
