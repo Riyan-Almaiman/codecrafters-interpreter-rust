@@ -130,7 +130,20 @@ impl Expression {
                             values: Rc::clone(&values),
                         });
                         Ok(ValueType::Callable(Arc::new(bound)))
-                    } else {
+                    } else if let Some(inherits) = &class.inherits {
+                        if let Some(method) = inherits.methods.get(&name.lexeme) {
+                            let bound = method.bind(ValueType::Instance {
+                                class: Arc::clone(&class),
+                                values: Rc::clone(&values),
+                            });
+                            Ok(ValueType::Callable(Arc::new(bound)))
+                        } else {
+                            Err(ValueType::Error {
+                                line: name.line,
+                                message: format!("Undefined property '{}'.", name.lexeme),
+                            })
+                        }}
+                     else {
                         Err(ValueType::Error {
                             line: name.line,
                             message: format!("Undefined property '{}'.", name.lexeme),

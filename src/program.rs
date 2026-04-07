@@ -68,7 +68,7 @@ impl Program {
                         methods.insert(method_name.lexeme.clone(), function);
                     }
                 }
-               let  inherits = if let Some(inherits) = inherits {
+                       let  inherits = if let Some(inherits) = inherits {
                         let super_class = self.current.borrow().get(&inherits.lexeme);
                         if let Some(ValueType::Callable(class)) = super_class { 
                             if let Some(super_class) = class.get_class() {
@@ -89,13 +89,12 @@ impl Program {
                 } else {
                     None
                 };
-       
+                    
 
                 let class = Class {
                     inherits   ,
                     name: name.lexeme.clone(),
                     methods,
-                    function_type: FunctionType::Class,
                 };
                 self.current
                     .borrow_mut()

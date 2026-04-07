@@ -8,7 +8,6 @@ pub struct Class {
     pub name: String,
     pub methods: HashMap<String, Function>,
     pub inherits: Option<Box<Class>>,
-    pub function_type: FunctionType,
 }
 impl Callable for Class {
     fn arg_count(&self) -> usize {
