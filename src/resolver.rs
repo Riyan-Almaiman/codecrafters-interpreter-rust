@@ -13,6 +13,7 @@ enum FunctionType {
     Function,
     Method,
     Class,
+    Initializer,
 }
 
 impl Resolver {
@@ -112,7 +113,7 @@ impl Resolver {
                     );
                     std::process::exit(65);
                 }
-                  if matches!(self.current_function, FunctionType::Method) && !value.is_none() {
+                  if matches!(self.current_function, FunctionType::Initializer) && !value.is_none() {
                     eprintln!(
                         "[line {}] Error at 'return': Can't return a value from an initializer.",
                         keyword.line
@@ -157,8 +158,12 @@ impl Resolver {
                 let enclosing = self.current_function.clone();
                 self.current_function = FunctionType::Class;
                 for stmt in body {
-                    if let Statement::Function { .. } = stmt {
-                        self.current_function = FunctionType::Method;
+                    if let Statement::Function { name, .. } = stmt {
+                        if name.lexeme == "init" {
+                            self.current_function = FunctionType::Initializer;
+                        } else {
+                            self.current_function = FunctionType::Method;
+                        }
                         self.resolve_statement(stmt);
                     }
                 }
