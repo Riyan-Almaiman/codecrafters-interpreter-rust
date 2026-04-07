@@ -177,7 +177,10 @@ impl Resolver {
                 self.resolve_local(*id, &token.lexeme);
             }
             Expression::This { keyword, id } => {
-                if !matches!(self.current_function, FunctionType::Method) {
+                if !matches!(
+                    self.current_function,
+                    FunctionType::Method | FunctionType::Class
+                ) {
                     eprintln!(
                         "[line {}] Error at 'this': Can't use 'this' outside of a class.",
                         keyword.line

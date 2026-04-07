@@ -1,15 +1,12 @@
- class Default {
-   // this is the constructor
-   init() {
-     // it should be able to set
-     // properties on the instance
-     this.x = "hello";
-     this.y = 52;
-   }
- }
- 
- // the constructor should be called
- // automatically  when the class is being
- // instantiated
- print Default().x;
- print Default().y;
+class Foo {
+  init(x) {
+    this.x = x;
+  }
+
+  get() {
+    return this.x;
+  }
+}
+
+var f = Foo(42);
+print f.get();

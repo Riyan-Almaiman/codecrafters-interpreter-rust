@@ -44,16 +44,27 @@ impl Program {
                     .values
                     .insert(name.lexeme.clone(), ValueType::Nil);
                 for stmt in body {
-                    if let Statement::Function { name, params, body } = stmt {
+                    if let Statement::Function {
+                        name: method_name,
+                        params,
+                        body,
+                    } = stmt
+                    {
+                        let function_type = if method_name.lexeme == "init" {
+                            FunctionType::Initializer
+                        } else {
+                            FunctionType::Method
+                        };
+
                         let function = Function {
-                            function_type: FunctionType::Method,
-                            name: name.lexeme.clone(),
+                            function_type,
+                            name: method_name.lexeme.clone(),
                             params: params.iter().map(|t| t.lexeme.clone()).collect(),
                             body: body.clone(),
                             closure: Rc::clone(&self.current),
                         };
 
-                        methods.insert(name.lexeme.clone(), function);
+                        methods.insert(method_name.lexeme.clone(), function);
                     }
                 }
                 let class = Class {
