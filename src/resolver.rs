@@ -12,7 +12,7 @@ enum FunctionType {
     None,
     Function,
     Method,
-    Class,
+    Class(Statement),
     Initializer,
 }
 
@@ -74,7 +74,7 @@ impl Resolver {
                 let enclosing_function = self.current_function.clone();
 
                 match enclosing_function {
-                    FunctionType::Class | FunctionType::Method => {
+                    FunctionType::Class(_) | FunctionType::Method => {
                         if name.lexeme == "init" {
                             self.current_function = FunctionType::Initializer;
                         } else {
@@ -151,6 +151,13 @@ impl Resolver {
                 parameters,
                 inherits,
             } => {
+                                self.current_function = FunctionType::Class(Statement::Class {
+                    name: name.clone(),
+                    body: body.clone(),
+                    parameters: parameters.clone(),
+                    inherits: inherits.clone(),
+                });
+
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
                 if inherits.is_some() {
@@ -168,7 +175,6 @@ impl Resolver {
                     .insert("this".to_string(), true);
 
                 let enclosing = self.current_function.clone();
-                self.current_function = FunctionType::Class;
                 for stmt in body {
                     if let Statement::Function { .. } = stmt {
                         self.current_function = FunctionType::Method;
@@ -214,12 +220,49 @@ impl Resolver {
                 self.resolve_local(*id, "this");
             }
             Expression::Super { method, id } => {
+                match self.current_function {
+                    FunctionType::Method | FunctionType::Initializer => {}
+                    FunctionType::Class(class) => {
+                        match class {
+                            Statement::Class { inherits, .. } => {
+                                if inherits.is_none() {
+                                    eprintln!(
+                                        "[line {}] Error at 'super': Can't use 'super' in a class with no superclass.",
+                                        method.line
+                                    );
+                                    std::process::exit(65);
+                                }
+                            }
+                             _ => {
+                                eprintln!(
+                                    "[line {}] Error at 'super': Can't use 'super' outside of a class.",
+                                    method.line
+                                );
+                                std::process::exit(65);
+                            }
+                            _ => {
+                                eprintln!(
+                                    "[line {}] Error at 'super': Can't use 'super' in a class with no superclass.",
+                                    method.line
+                                );
+                                std::process::exit(65);
+                            }
+                        }
+                    }
+                    _ => {
+                        eprintln!(
+                            "[line {}] Error at 'super': Can't use 'super' outside of a class.",
+                            method.line
+                        );
+                        std::process::exit(65);
+                    }
+                }
                 if !matches!(
                     self.current_function,
-                    FunctionType::Class | FunctionType::Method | FunctionType::Initializer
+                    FunctionType::Class(_) | FunctionType::Method | FunctionType::Initializer
                 ) {
                     eprintln!(
-                        "[line {}] Error at 'super': Can't use 'super' outside of a class.",
+                        "[line {}] Error at 'super': Can't use 'super' in a class with no superclass.",
                         method.line
                     );
                     std::process::exit(65);
