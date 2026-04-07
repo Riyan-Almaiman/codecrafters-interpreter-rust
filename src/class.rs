@@ -38,6 +38,7 @@ impl Callable for Class {
             );
 
             let bound_init = Function {
+                function_type: initializer.function_type.clone(),
                 name: initializer.name.clone(),
                 params: initializer.params.clone(),
                 body: initializer.body.clone(),

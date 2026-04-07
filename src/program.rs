@@ -6,7 +6,7 @@ use crate::{
     environment::{EnvRef, Environment, Signal},
     evaluator::ValueType,
     expression::Statement,
-    function::Function,
+    function::{Function, FunctionType},
 };
 
 #[derive(Debug, Clone)]
@@ -46,6 +46,7 @@ impl Program {
                 for stmt in body {
                     if let Statement::Function { name, params, body } = stmt {
                         let function = Function {
+                            function_type: FunctionType::Method,
                             name: name.lexeme.clone(),
                             params: params.iter().map(|t| t.lexeme.clone()).collect(),
                             body: body.clone(),
@@ -101,6 +102,7 @@ impl Program {
 
             Statement::Function { name, params, body } => {
                 let function = Function {
+                    function_type: FunctionType::Function,
                     name: name.lexeme.clone(),
                     params: params.iter().map(|t| t.lexeme.clone()).collect(),
                     body: body.clone(),

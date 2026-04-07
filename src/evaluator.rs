@@ -4,7 +4,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::class::Class;
-use crate::environment::{ Environment};
+use crate::environment::Environment;
 use crate::expression::Expression;
 use crate::function::Function;
 use crate::program::Program;
@@ -30,6 +30,9 @@ pub enum ValueType {
 pub trait Callable: std::fmt::Debug {
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType>;
     fn arg_count(&self) -> usize;
+    fn bind(&self, instance: ValueType) -> Function {
+        panic!("Bind not implemented for this callable");
+    }
     fn name(&self) -> String;
     fn format_name(&self) -> String;
 }
@@ -93,8 +96,6 @@ impl Expression {
                 match val {
                     Some(val) => Ok(val),
                     None => Err(ValueType::Error {
-
-                        
                         line: token.line,
                         message: format!("Undefined variable '{}'.", token.lexeme),
                     }),
@@ -121,25 +122,10 @@ impl Expression {
                     if let Some(val) = map.get(&name.lexeme) {
                         Ok(val.clone())
                     } else if let Some(method) = class.methods.get(&name.lexeme) {
-                        let env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
-                            &method.closure,
-                        )))));
-
-                        env.borrow_mut().values.insert(
-                            "this".to_string(),
-                            ValueType::Instance {
-                                class: Arc::clone(&class),
-                                values: Rc::clone(&values),
-                            },
-                        );
-
-                        let bound = Function {
-                            name: method.name.clone(),
-                            params: method.params.clone(),
-                            body: method.body.clone(),
-                            closure: env, // 👈 IMPORTANT
-                        };
-
+                        let bound = method.bind(ValueType::Instance {
+                            class: Arc::clone(&class),
+                            values: Rc::clone(&values),
+                        });
                         Ok(ValueType::Callable(Arc::new(bound)))
                     } else {
                         Err(ValueType::Error {
@@ -209,7 +195,10 @@ impl Expression {
                     }
                     function.call(program, args)
                 } else {
-                    Err(ValueType::String(format!("{} is not callable.", callee.to_string())))
+                    Err(ValueType::String(format!(
+                        "{} is not callable.",
+                        callee.to_string()
+                    )))
                 }
             }
 

@@ -1,13 +1,19 @@
 use std::{cell::RefCell, rc::Rc};
 
 use crate::{environment::{EnvRef, Environment, Signal}, evaluator::{Callable, ValueType}, expression::Statement, program::Program};
-
+#[derive(Debug, Clone)]
+pub enum FunctionType {
+    Function,
+    Method,
+    Initializer,
+}
 #[derive(Debug, Clone)]
 pub struct Function {
     pub name: String,
     pub params: Vec<String>,
     pub body: Vec<Statement>,
     pub closure: EnvRef, 
+    pub function_type: FunctionType,
 }
 
 impl Callable for Function {
@@ -15,6 +21,18 @@ impl Callable for Function {
     fn name(&self) -> String { self.name.clone() }
     fn format_name(&self) -> String {
         format!("<fn {}>", self.name)
+    }
+     fn bind(&self, instance: ValueType) -> Function {
+        let env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(&self.closure)))));
+        env.borrow_mut().values.insert("this".to_string(), instance);
+
+        Function {
+            name: self.name.clone(),
+            params: self.params.clone(),
+            body: self.body.clone(),
+            closure: env,
+            function_type: self.function_type.clone(), 
+        }
     }
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType> {
     
