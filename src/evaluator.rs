@@ -209,7 +209,7 @@ impl Expression {
                     }
                     function.call(program, args)
                 } else {
-                    Err(ValueType::String("Can only call functions.".to_string()))
+                    Err(ValueType::String(format!("{} is not callable.", callee.to_string())))
                 }
             }
 

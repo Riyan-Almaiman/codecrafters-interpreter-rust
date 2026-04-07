@@ -1,10 +1,7 @@
-class Robot {
-  beep() {
-    print "Beep boop!";
-  }
-}
-
-var r2d2 = Robot();
-r2d2.beep();
-
-Robot().beep();
+ class Person {
+   sayName() {
+     // this is not a callable object
+     print this(); // expect runtime error
+   }
+ }
+ Person().sayName();

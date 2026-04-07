@@ -12,7 +12,9 @@ enum FunctionType {
     None,
     Function,
     Method,
+    Class,
 }
+
 impl Resolver {
     pub fn new() -> Self {
         Self {
@@ -69,7 +71,15 @@ impl Resolver {
 
             Statement::Function { name, params, body } => {
                 let enclosing_function = self.current_function.clone();
-                self.current_function = FunctionType::Function;
+
+                match enclosing_function {
+                    FunctionType::Class | FunctionType::Method => {
+                        self.current_function = FunctionType::Method;
+                    }
+                    _ => {
+                        self.current_function = FunctionType::Function;
+                    }
+                }
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
 
@@ -138,7 +148,7 @@ impl Resolver {
                     .insert("this".to_string(), true);
 
                 let enclosing = self.current_function.clone();
-
+                self.current_function = FunctionType::Class;
                 for stmt in body {
                     if let Statement::Function { .. } = stmt {
                         self.current_function = FunctionType::Method;
