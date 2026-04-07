@@ -208,7 +208,7 @@ impl Resolver {
             Expression::This { keyword, id } => {
                 if !matches!(
                     self.current_function,
-                    FunctionType::Class | FunctionType::Method | FunctionType::Initializer
+                    FunctionType::Class(_) | FunctionType::Method | FunctionType::Initializer
                 ) {
                     eprintln!(
                         "[line {}] Error at 'this': Can't use 'this' outside of a class.",
@@ -220,7 +220,7 @@ impl Resolver {
                 self.resolve_local(*id, "this");
             }
             Expression::Super { method, id } => {
-                match self.current_function {
+                match &self.current_function {
                     FunctionType::Method | FunctionType::Initializer => {}
                     FunctionType::Class(class) => {
                         match class {
