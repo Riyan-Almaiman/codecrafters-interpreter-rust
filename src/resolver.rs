@@ -112,6 +112,13 @@ impl Resolver {
                     );
                     std::process::exit(65);
                 }
+                  if matches!(self.current_function, FunctionType::Method) && !value.is_none() {
+                    eprintln!(
+                        "[line {}] Error at 'return': Can't return a value from an initializer.",
+                        keyword.line
+                    );
+                    std::process::exit(65);
+                }
                 if let Some(v) = value {
                     self.resolve_expression(v);
                 }
