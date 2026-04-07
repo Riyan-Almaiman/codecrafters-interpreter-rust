@@ -155,15 +155,7 @@ impl Resolver {
             } => {
                                 self.current_function = FunctionType::Class;
                 self.class = Some(stmt.clone());
-                self.declare(&name.lexeme);
-                self.define(&name.lexeme);
-                if inherits.is_some() {
-                    self.begin_scope();
-                    self.scopes
-                        .last_mut()
-                        .unwrap()
-                        .insert("super".to_string(), true);
-                }
+        
 
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
