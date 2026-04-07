@@ -6,13 +6,14 @@ pub struct Resolver {
     pub scopes: Vec<HashMap<String, bool>>,
     pub locals: HashMap<usize, usize>,
     current_function: FunctionType,
+    class: Option<Statement>,
 }
 #[derive(Debug, Clone)]
 enum FunctionType {
     None,
     Function,
     Method,
-    Class(Statement),
+    Class,
     Initializer,
 }
 
@@ -22,6 +23,7 @@ impl Resolver {
             scopes: Vec::new(),
             locals: HashMap::new(),
             current_function: FunctionType::None,
+            class: None,
         }
     }
 
@@ -74,7 +76,7 @@ impl Resolver {
                 let enclosing_function = self.current_function.clone();
 
                 match enclosing_function {
-                    FunctionType::Class(_) | FunctionType::Method => {
+                    FunctionType::Class | FunctionType::Method => {
                         if name.lexeme == "init" {
                             self.current_function = FunctionType::Initializer;
                         } else {
@@ -151,12 +153,17 @@ impl Resolver {
                 parameters,
                 inherits,
             } => {
-                                self.current_function = FunctionType::Class(Statement::Class {
-                    name: name.clone(),
-                    body: body.clone(),
-                    parameters: parameters.clone(),
-                    inherits: inherits.clone(),
-                });
+                                self.current_function = FunctionType::Class;
+                self.class = Some(stmt.clone());
+                self.declare(&name.lexeme);
+                self.define(&name.lexeme);
+                if inherits.is_some() {
+                    self.begin_scope();
+                    self.scopes
+                        .last_mut()
+                        .unwrap()
+                        .insert("super".to_string(), true);
+                }
 
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
@@ -188,6 +195,7 @@ impl Resolver {
                 if inherits.is_some() {
                     self.end_scope();
                 }
+                self.class = None;
             }
         }
     }
@@ -208,7 +216,7 @@ impl Resolver {
             Expression::This { keyword, id } => {
                 if !matches!(
                     self.current_function,
-                    FunctionType::Class(_) | FunctionType::Method | FunctionType::Initializer
+                    FunctionType::Class | FunctionType::Method | FunctionType::Initializer
                 ) {
                     eprintln!(
                         "[line {}] Error at 'this': Can't use 'this' outside of a class.",
@@ -221,34 +229,24 @@ impl Resolver {
             }
             Expression::Super { method, id } => {
                 match &self.current_function {
-                    FunctionType::Method | FunctionType::Initializer => {}
-                    FunctionType::Class(class) => {
-                        match class {
-                            Statement::Class { inherits, .. } => {
-                                if inherits.is_none() {
-                                    eprintln!(
-                                        "[line {}] Error at 'super': Can't use 'super' in a class with no superclass.",
-                                        method.line
-                                    );
-                                    std::process::exit(65);
-                                }
-                            }
-                             _ => {
-                                eprintln!(
-                                    "[line {}] Error at 'super': Can't use 'super' outside of a class.",
-                                    method.line
-                                );
-                                std::process::exit(65);
-                            }
-                            _ => {
+                    FunctionType::Method | FunctionType::Initializer | FunctionType::Class=> {
+                        if let Some(Statement::Class { inherits, .. }) = &self.class {
+                            if inherits.is_none() {
                                 eprintln!(
                                     "[line {}] Error at 'super': Can't use 'super' in a class with no superclass.",
                                     method.line
                                 );
                                 std::process::exit(65);
                             }
+                        } else {
+                            eprintln!(
+                                "[line {}] Error at 'super': Can't use 'super' outside of a class.",
+                                method.line
+                            );
+                            std::process::exit(65);
                         }
                     }
+                    
                     _ => {
                         eprintln!(
                             "[line {}] Error at 'super': Can't use 'super' outside of a class.",
@@ -259,7 +257,7 @@ impl Resolver {
                 }
                 if !matches!(
                     self.current_function,
-                    FunctionType::Class(_) | FunctionType::Method | FunctionType::Initializer
+                    FunctionType::Class | FunctionType::Method | FunctionType::Initializer
                 ) {
                     eprintln!(
                         "[line {}] Error at 'super': Can't use 'super' in a class with no superclass.",
