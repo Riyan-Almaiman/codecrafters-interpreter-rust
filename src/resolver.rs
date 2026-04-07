@@ -75,7 +75,11 @@ impl Resolver {
 
                 match enclosing_function {
                     FunctionType::Class | FunctionType::Method => {
+                        if name.lexeme == "init" {
+                            self.current_function = FunctionType::Initializer;
+                        } else {
                         self.current_function = FunctionType::Method;
+                    }
                     }
                     _ => {
                         self.current_function = FunctionType::Function;
@@ -158,12 +162,8 @@ impl Resolver {
                 let enclosing = self.current_function.clone();
                 self.current_function = FunctionType::Class;
                 for stmt in body {
-                    if let Statement::Function { name, .. } = stmt {
-                        if name.lexeme == "init" {
-                            self.current_function = FunctionType::Initializer;
-                        } else {
-                            self.current_function = FunctionType::Method;
-                        }
+                    if let Statement::Function { .. } = stmt {
+                        self.current_function = FunctionType::Method;
                         self.resolve_statement(stmt);
                     }
                 }
