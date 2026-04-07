@@ -117,6 +117,34 @@ impl Expression {
                     })
                 }
             }
+            Expression::Super { method, id } => {
+                let distance = program.locals.get(&id).unwrap();
+
+                let super_class =
+                    Environment::get_at(Rc::clone(&program.current), *distance, "super").unwrap();
+
+                let this = Environment::get_at(Rc::clone(&program.current), *distance - 1, "this")
+                    .unwrap();
+                if let ValueType::Callable(class_callable) = super_class {
+                    if let Some(class) = class_callable.get_class() {
+                        if let Some(method_fn) = class.find_method(&method.lexeme) {
+                            let bound = method_fn.bind(this);
+                            return Ok(ValueType::Callable(Arc::new(bound)));
+                        }
+                    }
+                } else {
+                    return Err(ValueType::Error {
+                        line: method.line,
+                        message: "Super is not a class.".to_string(),
+                    });
+                }
+
+                Err(ValueType::Error {
+                    line: method.line,
+                    message: format!("Undefined property '{}'.", method.lexeme),
+                })
+            }
+
             Expression::Get { object, name } => {
                 let obj = object.evaluate(program)?;
                 if let ValueType::Instance { class, values } = obj {
@@ -130,8 +158,7 @@ impl Expression {
                             values: Rc::clone(&values),
                         });
                         Ok(ValueType::Callable(Arc::new(bound)))
-                    }
-                     else {
+                    } else {
                         Err(ValueType::Error {
                             line: name.line,
                             message: format!("Undefined property '{}'.", name.lexeme),

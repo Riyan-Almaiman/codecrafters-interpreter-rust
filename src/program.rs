@@ -19,7 +19,7 @@ pub struct Program {
 
 impl Program {
     pub fn new() -> Self {
-        let global_env = Rc::new(RefCell::new(Environment::new(None)));
+        let global_env = Rc::new(RefCell::new(Environment::new(None, None)));
         global_env.borrow_mut().values.insert(
             "clock".to_string(),
             ValueType::Callable(std::sync::Arc::new(Clock)),
@@ -37,13 +37,53 @@ impl Program {
                 name,
                 body,
                 parameters,
-                inherits
+                inherits,
             } => {
                 let mut methods = HashMap::new();
                 self.current
                     .borrow_mut()
                     .values
                     .insert(name.lexeme.clone(), ValueType::Nil);
+
+                let inherits = if let Some(inherits) = inherits {
+                    let super_class = self.current.borrow().get(&inherits.lexeme);
+
+                    if let Some(ValueType::Callable(class)) = super_class {
+                        if let Some(super_class) = class.get_class() {
+                            Some(Box::new((*super_class).clone()))
+                        } else {
+                            return Err(ValueType::Error {
+                                line: inherits.line,
+                                message: format!(
+                                    "Superclass '{}' is not a class.",
+                                    inherits.lexeme
+                                ),
+                            });
+                        }
+                    } else {
+                        return Err(ValueType::Error {
+                            line: inherits.line,
+                            message: format!("Superclass '{}' not found.", inherits.lexeme),
+                        });
+                    }
+                } else {
+                    None
+                };
+                let enclosing = Rc::clone(&self.current);
+
+                if let Some(super_class) = &inherits {
+                    let super_env = Rc::new(RefCell::new(Environment::new(
+                        Some(Rc::clone(&self.current)),
+                        None,
+                    )));
+
+                    super_env.borrow_mut().values.insert(
+                        "super".to_string(),
+                        ValueType::Callable(Arc::new((**super_class).clone())),
+                    );
+
+                    self.current = super_env; 
+                }
                 for stmt in body {
                     if let Statement::Function {
                         name: method_name,
@@ -52,9 +92,9 @@ impl Program {
                     } = stmt
                     {
                         let function_type = if method_name.lexeme == "init" {
-                            FunctionType::Initializer
+                            FunctionType::Initializer(method_name.lexeme.clone())
                         } else {
-                            FunctionType::Method
+                            FunctionType::Method(method_name.lexeme.clone())
                         };
 
                         let function = Function {
@@ -68,31 +108,12 @@ impl Program {
                         methods.insert(method_name.lexeme.clone(), function);
                     }
                 }
-                       let  inherits = if let Some(inherits) = inherits {
-                        let super_class = self.current.borrow().get(&inherits.lexeme);
-                        if let Some(ValueType::Callable(class)) = super_class { 
-                            if let Some(super_class) = class.get_class() {
-                                Some(Box::new((*super_class).clone()))
-                            } else {
-                                return Err(ValueType::Error {
-                                    line: inherits.line,
-                                    message: format!("Superclass '{}' is not a class.", inherits.lexeme),
-                                });
-                            }
-                        }else {
-                            return Err(ValueType::Error {
-                                line: inherits.line,
-                                message: format!("Superclass '{}' not found.", inherits.lexeme),
-                            });
-                        }
-
-                } else {
-                    None
-                };
-                    
+                    if inherits.is_some() {
+                        self.current = enclosing;
+                    }
 
                 let class = Class {
-                    inherits   ,
+                    inherits,
                     name: name.lexeme.clone(),
                     methods,
                 };
@@ -103,9 +124,10 @@ impl Program {
                 Ok(Signal::None)
             }
             Statement::Block(statements) => {
-                let block_env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
-                    &self.current,
-                )))));
+                let block_env = Rc::new(RefCell::new(Environment::new(
+                    Some(Rc::clone(&self.current)),
+                    None,
+                )));
 
                 let previous = Rc::clone(&self.current);
                 self.current = block_env;
@@ -138,7 +160,7 @@ impl Program {
 
             Statement::Function { name, params, body } => {
                 let function = Function {
-                    function_type: FunctionType::Function,
+                    function_type: FunctionType::Function(name.lexeme.clone()),
                     name: name.lexeme.clone(),
                     params: params.iter().map(|t| t.lexeme.clone()).collect(),
                     body: body.clone(),
@@ -205,7 +227,8 @@ impl Program {
                 body,
             } => {
                 let previous = Rc::clone(&self.current);
-                self.current = Rc::new(RefCell::new(Environment::new(Some(previous.clone()))));
+                self.current =
+                    Rc::new(RefCell::new(Environment::new(Some(previous.clone()), None)));
 
                 if let Some(init) = initializer {
                     self.execute(init)?;

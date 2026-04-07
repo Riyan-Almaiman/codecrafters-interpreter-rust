@@ -78,8 +78,8 @@ impl Resolver {
                         if name.lexeme == "init" {
                             self.current_function = FunctionType::Initializer;
                         } else {
-                        self.current_function = FunctionType::Method;
-                    }
+                            self.current_function = FunctionType::Method;
+                        }
                     }
                     _ => {
                         self.current_function = FunctionType::Function;
@@ -117,7 +117,7 @@ impl Resolver {
                     );
                     std::process::exit(65);
                 }
-                  if matches!(self.current_function, FunctionType::Initializer) && !value.is_none() {
+                if matches!(self.current_function, FunctionType::Initializer) && !value.is_none() {
                     eprintln!(
                         "[line {}] Error at 'return': Can't return a value from an initializer.",
                         keyword.line
@@ -149,12 +149,19 @@ impl Resolver {
                 name,
                 body,
                 parameters,
-                    inherits,
+                inherits,
             } => {
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);
-
+                if inherits.is_some() {
+                    self.begin_scope();
+                    self.scopes
+                        .last_mut()
+                        .unwrap()
+                        .insert("super".to_string(), true);
+                }
                 self.begin_scope();
+
                 self.scopes
                     .last_mut()
                     .unwrap()
@@ -172,6 +179,9 @@ impl Resolver {
                 self.current_function = enclosing;
 
                 self.end_scope();
+                if inherits.is_some() {
+                    self.end_scope();
+                }
             }
         }
     }
@@ -192,7 +202,7 @@ impl Resolver {
             Expression::This { keyword, id } => {
                 if !matches!(
                     self.current_function,
-                    FunctionType::Class | FunctionType::Method | FunctionType::Initializer 
+                    FunctionType::Class | FunctionType::Method | FunctionType::Initializer
                 ) {
                     eprintln!(
                         "[line {}] Error at 'this': Can't use 'this' outside of a class.",
@@ -202,6 +212,20 @@ impl Resolver {
                 }
 
                 self.resolve_local(*id, "this");
+            }
+            Expression::Super { method, id } => {
+                if !matches!(
+                    self.current_function,
+                    FunctionType::Class | FunctionType::Method | FunctionType::Initializer
+                ) {
+                    eprintln!(
+                        "[line {}] Error at 'super': Can't use 'super' outside of a class.",
+                        method.line
+                    );
+                    std::process::exit(65);
+                }
+
+                self.resolve_local(*id, "super");
             }
             Expression::Get { object, .. } => {
                 self.resolve_expression(object);

@@ -8,10 +8,10 @@ use crate::{
 };
 #[derive(Debug, Clone)]
 pub enum FunctionType {
-    Function,
-    Method,
-    Initializer,
-    Class
+    Function(String),
+    Method(String),
+    Initializer(String),
+    Class(String),
 }
 #[derive(Debug, Clone)]
 pub struct Function {
@@ -35,8 +35,9 @@ impl Callable for Function {
     fn bind(&self, instance: ValueType) -> Function {
         let env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
             &self.closure,
-        )))));
-        env.borrow_mut().values.insert("this".to_string(), instance);
+        )), Some(self.function_type.clone()))));
+        env.borrow_mut().values.insert("this".to_string(), instance.clone());
+        
 
         Function {
             name: self.name.clone(),
@@ -49,7 +50,7 @@ impl Callable for Function {
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType> {
         let call_env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
             &self.closure,
-        )))));
+        )), Some(self.function_type.clone()))));
 
         for (i, param_name) in self.params.iter().enumerate() {
             call_env
@@ -66,7 +67,7 @@ impl Callable for Function {
             match program.execute(stmt) {
                 Ok(Signal::Return(val)) => {
                        program.current = previous_env.clone();
-                    if matches!(self.function_type, FunctionType::Initializer) {
+                    if matches!(self.function_type, FunctionType::Initializer(_)) {
                         return Ok(
                             Environment::get_at(Rc::clone(&self.closure), 0, "this").unwrap()
                         );
@@ -81,7 +82,7 @@ impl Callable for Function {
                 _ => {}
             }
         }
-        if matches!(self.function_type, FunctionType::Initializer) {
+        if matches!(self.function_type, FunctionType::Initializer(_)) {
                 program.current = previous_env; 
             return Ok(Environment::get_at(
                 Rc::clone(&self.closure),

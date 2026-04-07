@@ -91,6 +91,10 @@ pub enum Expression {
         keyword: Token,
         id: usize,
     },
+    Super {
+        method: Token,
+        id: usize,
+    },
 }
 //(-93 + 56) * (54 * 52) / (58 + 42)
 //(/ (* (group (- 93.0)) (group (* 54.0 52.0))) (group (+ 58.0 42.0)))
@@ -171,6 +175,7 @@ impl Expression {
                 )
             }
             Expression::This { keyword, id } => keyword.lexeme.clone(),
+            Expression::Super { method, id } => method.lexeme.clone(),
         }
     }
 }
@@ -281,7 +286,7 @@ impl<'a> ExpressionTree<'a> {
     }
     fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
         let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
-       let super_class = if self.peek().token_type == TokenType::LESS {
+        let super_class = if self.peek().token_type == TokenType::LESS {
             self.consume(TokenType::LESS, "")?;
             let inherits_from = self.consume(TokenType::IDENTIFIER, "Expect superclass name.")?;
             if name.lexeme == inherits_from.lexeme {
@@ -291,8 +296,7 @@ impl<'a> ExpressionTree<'a> {
                 });
             }
             Some(inherits_from)
-        }
-        else {
+        } else {
             None
         };
         self.consume(TokenType::LEFT_BRACE, "Expect '{' before class body.")?;
@@ -550,6 +554,19 @@ impl<'a> ExpressionTree<'a> {
                 let id = self.counter;
                 self.counter += 1;
                 return Ok(Expression::This { keyword: next, id });
+            }
+            if next.token_type == TokenType::SUPER {
+                let keyword = next;
+
+                self.consume(TokenType::DOT, "Expect '.' after 'super'.")?;
+
+                let method =
+                    self.consume(TokenType::IDENTIFIER, "Expect superclass method name.")?;
+
+                let id = self.counter;
+                self.counter += 1;
+
+                return Ok(Expression::Super { method, id });
             }
             if next.is_primary() {
                 return Ok(Expression::Literal(next.get_value_type_literal()));

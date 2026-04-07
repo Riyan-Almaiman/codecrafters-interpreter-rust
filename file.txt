@@ -1,12 +1,22 @@
-class Doughnut {
-  cook() {
-    print "Fry until golden brown.";
+class Base {
+  method() {
+    print "Base.method()";
   }
 }
 
-// BostonCream is a subclass of Doughnut
-class BostonCream < Doughnut {}
+class Parent < Base {
+  method() {
+    super.method();
+  }
+}
 
-// BostonCream class should inherit the cook
-// method from Doughnut class
-BostonCream().cook();
+class Child < Parent {
+  method() {
+    super.method();
+  }
+}
+
+var parent = Parent();
+parent.method();
+var child = Child();
+child.method();

@@ -1,4 +1,4 @@
-use crate::{evaluator::ValueType};
+use crate::{evaluator::ValueType, function::FunctionType};
 
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
@@ -14,13 +14,15 @@ pub enum Signal {
 pub struct Environment {
     pub values: HashMap<String, ValueType>,
     pub outer: Option<EnvRef>,
+    pub function_type: Option<FunctionType>,
 
 }
 impl Environment {
-    pub fn new(outer: Option<EnvRef>) -> Self {
+    pub fn new(outer: Option<EnvRef>, function_type: Option<FunctionType>) -> Self {
         Self {
             values: HashMap::new(),
             outer,
+            function_type,
         }
     }
 pub fn previous(env: EnvRef, distance: usize) -> EnvRef {

@@ -46,7 +46,7 @@ impl Callable for Class {
         if let Some(initializer) = self.find_method("init") {
             let env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
                 &initializer.closure,
-            )))));
+            )), Some(FunctionType::Initializer (initializer.name.clone())))));
 
             env.borrow_mut().values.insert(
                 "this".to_string(),
