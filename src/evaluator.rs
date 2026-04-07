@@ -4,12 +4,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::class::Class;
-use crate::environment::{EnvRef, Environment, Signal};
+use crate::environment::{ Environment};
 use crate::expression::Expression;
 use crate::function::Function;
 use crate::program::Program;
 use crate::token::{NumberType, TokenType};
-use crate::{class, function};
 
 #[derive(Debug, Clone)]
 pub enum ValueType {
@@ -21,7 +20,6 @@ pub enum ValueType {
         line: usize,
         message: String,
     },
-    Void,
     Callable(std::sync::Arc<dyn Callable>),
 
     Instance {
@@ -42,7 +40,6 @@ impl PartialEq for ValueType {
             (ValueType::String(a), ValueType::String(b)) => a == b,
             (ValueType::Boolean(a), ValueType::Boolean(b)) => a == b,
             (ValueType::Nil, ValueType::Nil) => true,
-            (ValueType::Void, ValueType::Void) => true,
             (ValueType::Callable(a), ValueType::Callable(b)) => std::sync::Arc::ptr_eq(a, b),
             _ => false,
         }
@@ -80,7 +77,6 @@ impl ValueType {
             ValueType::Instance { class, values } => {
                 format!("{} instance", class.name)
             }
-            _ => panic!("cannot convert to string"),
         }
     }
 }
@@ -144,7 +140,6 @@ impl Expression {
                             closure: env, // 👈 IMPORTANT
                         };
 
-                        // 4. Return the bound method
                         Ok(ValueType::Callable(Arc::new(bound)))
                     } else {
                         Err(ValueType::Error {

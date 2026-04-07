@@ -1,7 +1,12 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
 
 use crate::{
-    class::Class, environment::{EnvRef, Environment, Signal}, evaluator::{Callable, ValueType}, expression::Statement, function::Function, token::NumberType
+    class::Class,
+    clock::Clock,
+    environment::{EnvRef, Environment, Signal},
+    evaluator::ValueType,
+    expression::Statement,
+    function::Function,
 };
 
 #[derive(Debug, Clone)]
@@ -11,26 +16,7 @@ pub struct Program {
     pub current: EnvRef,
     pub locals: HashMap<usize, usize>,
 }
-#[derive(Debug, Clone)]
-struct Clock;
-impl Callable for Clock {
-    fn arg_count(&self) -> usize {
-        0
-    }
-    fn format_name(&self) -> String {
-        "<clock>".to_string()
-    }
-    fn name(&self) -> String {
-        "native function".to_string()
-    }
-    fn call(&self, _program: &mut Program, _args: Vec<ValueType>) -> Result<ValueType, ValueType> {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_secs_f64();
-        Ok(ValueType::Number(NumberType::Float(now)))
-    }
-}
+
 impl Program {
     pub fn new() -> Self {
         let global_env = Rc::new(RefCell::new(Environment::new(None)));
@@ -52,12 +38,11 @@ impl Program {
                 body,
                 parameters,
             } => {
-           
                 let mut methods = HashMap::new();
-self.current.borrow_mut().values.insert(
-    name.lexeme.clone(),
-    ValueType::Nil,
-);
+                self.current
+                    .borrow_mut()
+                    .values
+                    .insert(name.lexeme.clone(), ValueType::Nil);
                 for stmt in body {
                     if let Statement::Function { name, params, body } = stmt {
                         let function = Function {
@@ -70,9 +55,9 @@ self.current.borrow_mut().values.insert(
                         methods.insert(name.lexeme.clone(), function);
                     }
                 }
-                     let class = Class {
+                let class = Class {
                     name: name.lexeme.clone(),
-                    methods
+                    methods,
                 };
                 self.current
                     .borrow_mut()

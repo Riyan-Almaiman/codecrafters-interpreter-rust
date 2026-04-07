@@ -1,6 +1,6 @@
-use crate::{evaluator::ValueType, expression::Statement, token::Token};
+use crate::{evaluator::ValueType};
 
-use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 pub type EnvRef = Rc<RefCell<Environment>>;
 pub enum Signal {

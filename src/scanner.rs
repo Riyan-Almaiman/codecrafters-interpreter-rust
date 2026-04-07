@@ -1,16 +1,13 @@
 use crate::token::{NumberType, Token, TokenType};
-use std::num::{ParseFloatError, ParseIntError};
 use std::{
-    fmt::format,
-    iter::{Peekable, Scan},
+    iter::{Peekable},
     str::CharIndices,
 };
 
 pub struct Scanner<'a> {
     pub chars: Peekable<CharIndices<'a>>,
     pub tokens: Vec<Token>,
-    pub start: usize,
-    pub current: usize,
+
     pub line: usize,
     pub errors: Vec<String>,
 }
@@ -20,8 +17,7 @@ impl<'a> Scanner<'a> {
         Self {
             chars: source.char_indices().peekable(),
             tokens: Vec::new(),
-            start: 0,
-            current: 0,
+    
             line: 1,
             errors: Vec::new(),
         }
@@ -220,9 +216,9 @@ impl<'a> Scanner<'a> {
                 self.find_string_literal();
             }
             _ => {
-                if Self::isDigit(c) {
+                if Self::is_digit(c) {
                     self.find_number(c);
-                } else if Self::isAlpha(c) {
+                } else if Self::is_alpha(c) {
                     self.parse_identifier(c);
                 } else {
                     self.errors.push(self.format_char_error(c));
@@ -257,7 +253,7 @@ impl<'a> Scanner<'a> {
             if c == '.' && !found_dot {
                 found_dot = true;
                 self.chars.next();
-            } else if Self::isDigit(c) {
+            } else if Self::is_digit(c) {
                 if !found_dot {
                     number.push(c);
                 } else {
@@ -313,7 +309,7 @@ impl<'a> Scanner<'a> {
         while let Some((_, next)) = self.chars.peek() {
             let next = *next;
 
-            if Self::isAlpha(next) || Self::isDigit(next) {
+            if Self::is_alpha(next) || Self::is_digit(next) {
                 identifier.push(next);
                 self.chars.next();
             } else {
@@ -372,10 +368,10 @@ impl<'a> Scanner<'a> {
             self.chars.next();
         }
     }
-    pub fn isAlpha(c: char) -> bool {
+    pub fn is_alpha(c: char) -> bool {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
     }
-    pub fn isDigit(c: char) -> bool {
+    pub fn is_digit(c: char) -> bool {
         return c >= '0' && c <= '9';
     }
     pub fn go_to_next_line(&mut self) {

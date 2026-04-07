@@ -1,7 +1,7 @@
 #![allow(unused_variables)]
 use std::env;
 use std::fs;
-
+mod clock;
 use crate::expression::ExpressionTree;
 use crate::program::Program;
 use crate::resolver::Resolver;
