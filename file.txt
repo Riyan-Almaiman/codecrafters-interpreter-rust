@@ -1,12 +1,13 @@
-class Foo {
-  init(x) {
-    this.x = x;
-  }
+{
+  class A {}
 
-  get() {
-    return this.x;
-  }
+  // B is a subclass of A
+  class B < A {}
+
+  // C is also a subclass of A
+  class C < A {}
+
+  print A();
+  print B();
+  print C();
 }
-
-var f = Foo(42);
-print f.get();

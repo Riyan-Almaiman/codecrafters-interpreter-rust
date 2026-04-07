@@ -37,6 +37,7 @@ impl Program {
                 name,
                 body,
                 parameters,
+                inherits
             } => {
                 let mut methods = HashMap::new();
                 self.current
@@ -67,9 +68,34 @@ impl Program {
                         methods.insert(method_name.lexeme.clone(), function);
                     }
                 }
+               let  inherits = if let Some(inherits) = inherits {
+                        let super_class = self.current.borrow().get(&inherits.lexeme);
+                        if let Some(ValueType::Callable(class)) = super_class { 
+                            if let Some(super_class) = class.get_class() {
+                                Some(Box::new((*super_class).clone()))
+                            } else {
+                                return Err(ValueType::Error {
+                                    line: inherits.line,
+                                    message: format!("Superclass '{}' is not a class.", inherits.lexeme),
+                                });
+                            }
+                        }else {
+                            return Err(ValueType::Error {
+                                line: inherits.line,
+                                message: format!("Superclass '{}' not found.", inherits.lexeme),
+                            });
+                        }
+
+                } else {
+                    None
+                };
+       
+
                 let class = Class {
+                    inherits   ,
                     name: name.lexeme.clone(),
                     methods,
+                    function_type: FunctionType::Class,
                 };
                 self.current
                     .borrow_mut()

@@ -11,6 +11,7 @@ pub enum FunctionType {
     Function,
     Method,
     Initializer,
+    Class
 }
 #[derive(Debug, Clone)]
 pub struct Function {
@@ -25,26 +26,14 @@ impl Callable for Function {
     fn arg_count(&self) -> usize {
         self.params.len()
     }
+ 
     fn name(&self) -> String {
         self.name.clone()
     }
     fn format_name(&self) -> String {
         format!("<fn {}>", self.name)
     }
-    fn bind(&self, instance: ValueType) -> Function {
-        let env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
-            &self.closure,
-        )))));
-        env.borrow_mut().values.insert("this".to_string(), instance);
 
-        Function {
-            name: self.name.clone(),
-            params: self.params.clone(),
-            body: self.body.clone(),
-            closure: env,
-            function_type: self.function_type.clone(),
-        }
-    }
     fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType> {
         let call_env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
             &self.closure,

@@ -149,6 +149,7 @@ impl Resolver {
                 name,
                 body,
                 parameters,
+                    inherits,
             } => {
                 self.declare(&name.lexeme);
                 self.define(&name.lexeme);

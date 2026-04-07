@@ -33,6 +33,9 @@ pub trait Callable: std::fmt::Debug {
     fn bind(&self, instance: ValueType) -> Function {
         panic!("Bind not implemented for this callable");
     }
+    fn get_class(&self) -> Option<Arc<Class>> {
+        None
+    }
     fn name(&self) -> String;
     fn format_name(&self) -> String;
 }

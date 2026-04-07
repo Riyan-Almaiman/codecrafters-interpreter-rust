@@ -1,21 +1,25 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
 
-use crate::{environment::Environment, evaluator::{Callable, ValueType}, function::Function, program::Program};
+use crate::{environment::Environment, evaluator::{Callable, ValueType}, function::{Function, FunctionType}, program::Program};
 
 
 #[derive(Debug, Clone)]
 pub struct Class {
     pub name: String,
     pub methods: HashMap<String, Function>,
+    pub inherits: Option<Box<Class>>,
+    pub function_type: FunctionType,
 }
 impl Callable for Class {
     fn arg_count(&self) -> usize {
-        // The class's arity is the same as its initializer's arity
         if let Some(initializer) = self.methods.get("init") {
             initializer.arg_count()
         } else {
             0
         }
+    }
+    fn get_class(&self) -> Option<Arc<Class>> {
+        Some(Arc::new(self.clone()))
     }
 
     fn name(&self) -> String {

@@ -46,6 +46,7 @@ pub enum Statement {
         name: Token,
         body: Vec<Statement>,
         parameters: Vec<Token>,
+        inherits: Option<Token>,
     },
 }
 
@@ -280,7 +281,20 @@ impl<'a> ExpressionTree<'a> {
     }
     fn class_declaration(&mut self, kind: &str) -> Result<Statement, ParseError> {
         let name = self.consume(TokenType::IDENTIFIER, &format!("Expect {} name.", kind))?;
-
+       let super_class = if self.peek().token_type == TokenType::LESS {
+            self.consume(TokenType::LESS, "")?;
+            let inherits_from = self.consume(TokenType::IDENTIFIER, "Expect superclass name.")?;
+            if name.lexeme == inherits_from.lexeme {
+                return Err(ParseError {
+                    message: "A class can't inherit from itself.".to_string(),
+                    token: Some(inherits_from),
+                });
+            }
+            Some(inherits_from)
+        }
+        else {
+            None
+        };
         self.consume(TokenType::LEFT_BRACE, "Expect '{' before class body.")?;
 
         let mut methods = Vec::new();
@@ -295,6 +309,7 @@ impl<'a> ExpressionTree<'a> {
             name,
             body: methods,
             parameters: Vec::new(),
+            inherits: super_class,
         })
     }
     fn return_statement(&mut self) -> Result<Statement, ParseError> {
