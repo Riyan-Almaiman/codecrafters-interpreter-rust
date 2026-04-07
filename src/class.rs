@@ -1,6 +1,6 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc};
 
-use crate::{evaluator::{Callable, ValueType}, function::Function, program::Program};
+use crate::{environment::Environment, evaluator::{Callable, ValueType}, function::Function, program::Program};
 
 
 #[derive(Debug, Clone)]
@@ -10,22 +10,47 @@ pub struct Class {
 }
 impl Callable for Class {
     fn arg_count(&self) -> usize {
-        0
+        // The class's arity is the same as its initializer's arity
+        if let Some(initializer) = self.methods.get("init") {
+            initializer.arg_count()
+        } else {
+            0
+        }
     }
 
     fn name(&self) -> String {
         self.name.clone()
     }
 
-    fn call(&self, _program: &mut Program, _args: Vec<ValueType>) -> Result<ValueType, ValueType> {
-        
-        Ok(ValueType::Instance {
+    fn call(&self, program: &mut Program, args: Vec<ValueType>) -> Result<ValueType, ValueType> {
+        let instance = ValueType::Instance {
             values: Rc::new(RefCell::new(HashMap::new())),
             class: Arc::new(self.clone()),
-        })
-    }
-    fn format_name(&self) -> String {
-        format!("{}", self.name)
+        };
+        if let Some(initializer) = self.methods.get("init") {
+            let env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
+                &initializer.closure,
+            )))));
+
+            env.borrow_mut().values.insert(
+                "this".to_string(),
+                instance.clone(), 
+            );
+
+            let bound_init = Function {
+                name: initializer.name.clone(),
+                params: initializer.params.clone(),
+                body: initializer.body.clone(),
+                closure: env,
+            };
+
+            bound_init.call(program, args)?;
+        }
+
+        Ok(instance)
     }
 
+    fn format_name(&self) -> String {
+        self.name.clone()
+    }
 }

@@ -1,7 +1,15 @@
- class Person {
-   sayName() {
-     // this is not a callable object
-     print this(); // expect runtime error
+ class Default {
+   // this is the constructor
+   init() {
+     // it should be able to set
+     // properties on the instance
+     this.x = "hello";
+     this.y = 52;
    }
  }
- Person().sayName();
+ 
+ // the constructor should be called
+ // automatically  when the class is being
+ // instantiated
+ print Default().x;
+ print Default().y;
