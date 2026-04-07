@@ -9,9 +9,22 @@ pub struct Class {
     pub methods: HashMap<String, Function>,
     pub inherits: Option<Box<Class>>,
 }
+impl Class {
+    pub fn find_method(&self, name: &str) -> Option<Function> {
+        if let Some(method) = self.methods.get(name) {
+            return Some(method.clone());
+        }
+
+        if let Some(inherits) = &self.inherits {
+            return inherits.find_method(name);
+        }
+
+        None
+    }
+}
 impl Callable for Class {
     fn arg_count(&self) -> usize {
-        if let Some(initializer) = self.methods.get("init") {
+        if let Some(initializer) = self.find_method("init") {
             initializer.arg_count()
         } else {
             0
@@ -30,7 +43,7 @@ impl Callable for Class {
             values: Rc::new(RefCell::new(HashMap::new())),
             class: Arc::new(self.clone()),
         };
-        if let Some(initializer) = self.methods.get("init") {
+        if let Some(initializer) = self.find_method("init") {
             let env = Rc::new(RefCell::new(Environment::new(Some(Rc::clone(
                 &initializer.closure,
             )))));
